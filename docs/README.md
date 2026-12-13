@@ -17,6 +17,7 @@
 | [swot.md](swot.md) | Analiza SWOT |
 | [risks.md](risks.md) | Rejestr ryzyk (skala 1–25) |
 | [features.md](features.md) | Funkcje: MoSCoW + RICE |
+| [user-guide-llm.md](user-guide-llm.md) | Instrukcja dla użytkownika: klucz Gemini i prywatność |
 | `legal/` | (osobny wątek) przegląd prawny, jeszcze nie powstał |
 
 ## Słowniczek pojęć

@@ -18,7 +18,7 @@ flowchart LR
 | M1 | Prototyp webowy sprawdzony | Prototyp uruchomiony bez błędów; użytkownik przeszedł jeden realny tydzień i spisał uwagi |
 | M2 | Silnik planowania w testach | Silnik wydzielony z widoków; testy jednostkowe, pokrycie silnika ≥ 70% z progiem w CI |
 | M3 | MVP na Androida | Kotlin + Compose: sztywne wydarzenia, cele, obowiązki, widoki Dziś/Tydzień, dane w Room; testy UI na emulatorze w CI |
-| M4 | Leki i kalendarz | Niezawodne przypomnienia o lekach (zadania alarmowe), import Kalendarza Google, pokrycie ≥ 80% |
+| M4 | Leki, kalendarz i warstwa LLM | Niezawodne przypomnienia o lekach (zadania alarmowe), import Kalendarza Google, pokrycie ≥ 80% |
 | M5 | Beta i publikacja | Zamknięta beta, zamknięte działania z `docs/legal/`, wpis w Google Play |
 
 ## Backlog (kolejność = priorytet)
@@ -26,6 +26,8 @@ flowchart LR
 |---|---|---|---|
 | B1 | Uruchomić i naprawić prototyp web | M1 | Wszystkie widoki otwierają się bez błędów w konsoli; ręczny scenariusz z listy funkcji przechodzi |
 | B2 | Decyzja web vs natywny | M0 | ADR-0001 „Zaakceptowana”: natywny Android (zrobione) |
+| B15 | Ekrany onboardingu klucza i zgody (instrukcja w aplikacji) | M4 | Użytkownik bez wiedzy technicznej przechodzi od zera do działającego klucza w ≤ 5 minut (test z realną osobą) |
+| B16 | Automatyczny wybór ścieżki: Gemini → Nano → solver | M4 | Testy: brak klucza, brak sieci, limit, błąd 5xx; za każdym razem powstaje poprawny plan |
 | B13 | Warstwa LLM BYOK z anonimizacją | M4 | Zgoda użytkownika, klucz w Keystore, w żądaniu brak nazw leków; plan z LLM przechodzi walidację silnika |
 | B14 | Zapis planu do osobnego kalendarza Google | M4 | Kalendarz „Planer” tworzy się i czyści; konflikty rozwiązane testem |
 | B3 | Wydzielić silnik planowania | M2 | Czyste funkcje bez DOM; ≥ 15 testów, w tym dzień ciasny, dzień pusty, brak miejsca |
