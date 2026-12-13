@@ -1,0 +1,19 @@
+# ADR-0004: Integracja z Kalendarzem Google
+**Status:** Proponowana (czeka na potwierdzenie rekomendacji)
+
+## Kontekst
+Użytkownik chce raz w tygodniu wczytać kalendarz, żeby planer znał sztywne rzeczy. Rozważa też prostą drogę: aplikacja jako tylko organizer na Kalendarzu Google.
+
+## Warianty
+**A. Źródło prawdy w aplikacji + Kalendarz Google jako dodatek (rekomendowany).** Dane (cele, leki, obowiązki, plan) są w bazie na telefonie. Plan zapisujemy do **osobnego kalendarza „Planer”** w koncie Google, a pozostałe kalendarze czytamy jako zajęte terminy. Zalety: działa offline, leki i elastyczne cele mają własny model danych, nie mieszamy planu z prywatnym kalendarzem, można usunąć cały kalendarz „Planer” jednym ruchem. Wady: dwie kopie planu do synchronizacji, trzeba obsłużyć konflikty (użytkownik przesunął wydarzenie w Google).
+
+**B. Tylko organizer na Kalendarzu Google.** Kalendarz jest jedynym miejscem danych, aplikacja dodaje, zmienia i usuwa wydarzenia. Zalety: najprostszy model, jedna kopia. Wady: kalendarz nie ma pojęć „cel 3× w tygodniu”, „lek o 8:00 w dni parzyste” ani „sesja skracana do 15 min”, więc te reguły trzeba i tak trzymać gdzie indziej. Przypomnienia o lekach zależą od internetu i ustawień Google, nie od alarmów systemu. Brak działania offline. Dane zdrowotne lądują w koncie Google w całości.
+
+## Decyzja (rekomendacja)
+Wariant A. Zapis do osobnego kalendarza i odczyt pozostałych (tylko odczyt, zakres uprawnień ograniczony do minimum). Nazwy leków i wizyt **nie** trafiają do kalendarza Google w jawnej postaci, jeśli użytkownik tego nie chce (opcja „neutralne tytuły”). Zapis i odczyt włączane świadomie.
+
+## Konsekwencje
++ Aplikacja działa bez internetu, a kalendarz jest wygodnym podglądem na komputerze. − Własne OAuth Google (weryfikacja aplikacji, zakresy kalendarza są uznawane za wrażliwe). − Synchronizacja dwukierunkowa tylko dla wydarzeń z kalendarza „Planer”. Pominięte: wydarzenia całodniowe i wielodniowe w pierwszej wersji.
+
+## Alternatywy
+Import pliku .ics (działa wszędzie, ręcznie); wariant B jako start „po najmniejszej linii oporu” (odrzucony z powodu leków i offline).
