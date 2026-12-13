@@ -27,7 +27,7 @@ Planer sam układa tydzień. Najlepiej robi to z pomocą modelu sztucznej inteli
 
 Nazwy są podstawiane z powrotem dopiero na telefonie, po otrzymaniu odpowiedzi.
 
-**Uwaga o darmowym poziomie:** w darmowym poziomie Gemini API Google może wykorzystywać wysłane dane do ulepszania swoich usług (sprawdź aktualne zasady Google). Dlatego wysyłamy tylko zanonimizowane dane. Jeśli to Ci przeszkadza, rozważ płatny poziom lub nie włączaj tej opcji.
+**Uwaga o darmowym poziomie:** w darmowym poziomie Gemini API Google może wykorzystywać wysłane dane do ulepszania swoich usług (sprawdź aktualne zasady Google). Dlatego wysyłamy tylko zanonimizowane dane. W UE regulamin Gemini API przewiduje dla aplikacji zasady danych jak w płatnym poziomie, ale **zalecamy klucz z włączonym rozliczeniem** (płatny poziom, w którym Google nie używa danych do ulepszania produktów). Z Gemini mogą korzystać tylko osoby pełnoletnie. Jeśli to Ci przeszkadza, nie włączaj tej opcji: aplikacja działa bez niej. Szczegóły: [przegląd prawny](legal/data-sources-and-apis.md).
 
 ## Co się dzieje bez klucza (albo gdy zabraknie limitu)
 Aplikacja **zawsze działa**. Wybiera najlepszą dostępną ścieżkę i pokazuje, której użyła:

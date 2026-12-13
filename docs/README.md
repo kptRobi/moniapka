@@ -18,7 +18,7 @@
 | [risks.md](risks.md) | Rejestr ryzyk (skala 1–25) |
 | [features.md](features.md) | Funkcje: MoSCoW + RICE |
 | [user-guide-llm.md](user-guide-llm.md) | Instrukcja dla użytkownika: klucz Gemini i prywatność |
-| `legal/` | (osobny wątek) przegląd prawny, jeszcze nie powstał |
+| [legal/](legal/README.md) | Przegląd prawny (regulaminy API, RODO, prawo autorskie, Google Play) i lista działań przed publikacją |
 
 ## Słowniczek pojęć
 - **C4** – sposób rysowania architektury na czterech poziomach „przybliżenia”: Context (system i jego otoczenie), Containers (osobne uruchamiane części), Components (klocki wewnątrz części), Code (kod; pomijamy).

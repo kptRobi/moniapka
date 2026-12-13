@@ -1,5 +1,5 @@
 # ADR-0003: Algorytm planowania
-**Status:** Proponowana (kierunek wskazany przez użytkownika: LLM jako główna ścieżka; formalna akceptacja czeka na przegląd prawny i próbę na realnym tygodniu)
+**Status:** Proponowana (kierunek wskazany przez użytkownika: LLM jako główna ścieżka). Przegląd prawny wykonany 2026-12-13 ([legal/](../legal/README.md)): kierunek możliwy **pod warunkami** z sekcji „Warunki z przeglądu prawnego” poniżej. Do akceptacji czeka jeszcze próba na realnym tygodniu i konsultacja punktu 1 z tej sekcji.
 
 ## Kontekst
 Użytkownik chce, by plan sam optymalizował czas: w dzień z 3 godzinami wolnego pasuje trening, we wtorek z pół godziną lepiej 15 minut włoskiego. Ten algorytm jest sercem aplikacji. Użytkownik skłania się ku wykorzystaniu modelu językowego (LLM), a obawia się RODO. Dane o lekach i wizytach to **dane dotyczące zdrowia**, czyli szczególna kategoria danych (art. 9 RODO), z podwyższonymi wymaganiami.
@@ -33,6 +33,13 @@ Podpięcie konta Google przez OAuth zamiast klucza jest możliwe, ale trudniejsz
 - Warstwa LLM jest **domyślnie wyłączona** i włącza się po jawnej zgodzie z opisem, co jest wysyłane.
 - Uwaga: darmowy poziom (free tier) Gemini API może pozwalać Google na użycie danych do ulepszania usług. Użytkownik musi o tym wiedzieć, a w opisie wskazujemy płatny poziom jako opcję bardziej prywatną.
 - Anonimizacja przed zapisem lokalnym nie jest potrzebna, bo dane zostają na telefonie; anonimizujemy dopiero na wyjściu, przed wysłaniem. Ścieżka Gemini Nano nie wysyła nic poza telefon, więc może dostać pełniejsze dane (do potwierdzenia w przeglądzie prawnym).
+
+## Warunki z przeglądu prawnego (2026-12-13)
+1. **Regulamin Gemini API** ([szczegóły](../legal/data-sources-and-apis.md)): tylko 18+; zakaz porad medycznych; w UE/EOG/UK/Szwajcarii dla klientów API udostępnianych użytkownikom dozwolone są wyłącznie usługi płatne. Darmowy klucz nie może być przedstawiany jako „bezpieczny”. W instrukcji zalecamy klucz z rozliczeniem. Zgodność BYOK z regulaminem w UE: **[DO KONSULTACJI]**.
+2. **LLM nie dotyka leków i suplementów.** Godziny przyjmowania ustala użytkownik i silnik, nigdy model. Wysyłamy tylko wolne sloty i cele (zanonimizowane), bez nazw leków, wizyt i tytułów; automatyczny test sprawdza ładunek.
+3. **Zgoda wyraźna** (art. 9 ust. 2 lit. a RODO), osobna, wycofywalna; warstwa domyślnie wyłączona; potwierdzenie wieku 18+.
+4. **Gemini Nano** dostaje tę samą zanonimizowaną postać (spójna zgoda), a przed wydaniem sprawdzamy, czy użyte API nie jest w wersji „preview” (regulamin ML Kit GenAI zabrania takich funkcji w produkcji).
+5. Oznaczenie w UI „plan zaproponowany przez AI”.
 
 ## Konsekwencje
 + Aplikacja zawsze działa dzięki ścieżkom 2 i 3. Brak naszego serwera i kosztów. Odpowiedzialność za konto i klucz jest po stronie użytkownika.
