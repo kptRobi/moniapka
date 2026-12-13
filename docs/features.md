@@ -23,13 +23,15 @@ Oceny są szacunkowe i do poprawy po M1.
 | F12 | Przypomnienia natywne (alarmy) | Must (w wersji natywnej) | 10 | 3 | 80% | 3 | **8,0** |
 | F11 | Kopia zapasowa i eksport | Should | 3 | 1 | 100% | 0,5 | **6,0** |
 | F10 | Import Kalendarza Google (tylko odczyt) | Should | 6 | 2 | 50% | 2 | **3,0** |
-| F14 | Statystyki i serie motywacyjne | Could | 5 | 1 | 50% | 1,5 | **1,7** |
+| F14 | Statystyki i serie motywacyjne | Should | 5 | 1 | 50% | 1,5 | **1,7** |
 | F13 | Widżet na ekran główny | Could | 5 | 1 | 50% | 2 | **1,3** |
 | F15 | Zapis planu do Kalendarza Google | Won't (teraz) | 3 | 1 | 50% | 2 | **0,8** |
-| F16 | Sugestie sztucznej inteligencji | Won't (teraz) | 2 | 1 | 20% | 4 | **0,1** |
+| F16 | Warstwa LLM (BYOK Gemini) poprawiająca plan, patrz [ADR-0003](adr/0003-algorytm-planowania.md) | Should | 6 | 2 | 50% | 3 | **2,0** |
 | F17 | Konta i synchronizacja między urządzeniami | Won't (teraz) | 2 | 2 | 50% | 5 | **0,4** |
 
 ## Uwagi
 - F2 ma niższy wynik z powodu nakładu, ale bez niej aplikacja traci sens, stąd Must.
 - F10 ma niską pewność, bo format konektora jest niezweryfikowany (R4).
+- F16 przeniesiono z Won't do Should na prośbę użytkownika; ocena odzwierciedla warstwę opcjonalną, nie zastępującą heurystyki.
+- Skracanie sesji (F3): jeśli cel to np. 45 minut włoskiego, a danego dnia wolne okno ma 20 minut, planer wstawia krótszą sesję (min. ustawione przy celu, np. 15 min) zamiast pomijać dzień.
 - Won't oznacza „nie w tym planie”, nie „nigdy”.

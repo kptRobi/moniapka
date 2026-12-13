@@ -3,7 +3,9 @@
 **Planer życia** to osobisty planer tygodnia: łączy sztywne wydarzenia (praca, wizyty, zajęcia) z elastycznymi celami (np. włoski 3× w tygodniu), cyklicznymi obowiązkami (zakupy co 2–4 dni, sprzątanie 20 min dziennie) oraz lekami i suplementami, a wolne okienka wypełnia automatycznie.
 
 - **Stack dziś:** aplikacja webowa w jednym pliku HTML/JS (bez frameworka), zapis lokalny + synchronizacja przez konto Claude, import z Kalendarza Google.
-- **Gdzie publikujemy dziś:** jako strona (artefakt) pod linkiem claude.ai, otwierana na Androidzie w przeglądarce. Wersja natywna (Kotlin) to decyzja otwarta, patrz [ADR-0001](adr/0001-platforma.md).
+- **Decyzja:** natywna aplikacja Android (Kotlin), prototyp web to tylko makieta ([ADR-0001](adr/0001-platforma.md)). Docelowo Google Play.
+- **Repozytorium:** może być prywatne. Pliki w `docs/` nie wymagają publicznego repo. Przy prywatnym repo minuty GitHub Actions są limitowane planem (testy na emulatorze zużywają ich dużo), w publicznym są bezpłatne. Aktualny limit sprawdź w cenniku GitHub.
+- **Gdzie publikujemy dziś (prototyp):** jako strona (artefakt) pod linkiem claude.ai, otwierana na Androidzie w przeglądarce. Wersja natywna (Kotlin) to decyzja otwarta, patrz [ADR-0001](adr/0001-platforma.md).
 - **Status:** prototyp. Kod jest napisany, ale **nie był jeszcze uruchomiony ani przetestowany** i nie jest opublikowany.
 
 ## Spis treści

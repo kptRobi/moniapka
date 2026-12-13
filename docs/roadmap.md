@@ -25,7 +25,9 @@ flowchart LR
 | ID | Zadanie | Kamień | Kryteria ukończenia |
 |---|---|---|---|
 | B1 | Uruchomić i naprawić prototyp web | M1 | Wszystkie widoki otwierają się bez błędów w konsoli; ręczny scenariusz z listy funkcji przechodzi |
-| B2 | Decyzja web vs natywny | M0 | ADR-0001 ma status „Zaakceptowana” albo „Odrzucona” |
+| B2 | Decyzja web vs natywny | M0 | ADR-0001 „Zaakceptowana”: natywny Android (zrobione) |
+| B13 | Warstwa LLM BYOK z anonimizacją | M4 | Zgoda użytkownika, klucz w Keystore, w żądaniu brak nazw leków; plan z LLM przechodzi walidację silnika |
+| B14 | Zapis planu do osobnego kalendarza Google | M4 | Kalendarz „Planer” tworzy się i czyści; konflikty rozwiązane testem |
 | B3 | Wydzielić silnik planowania | M2 | Czyste funkcje bez DOM; ≥ 15 testów, w tym dzień ciasny, dzień pusty, brak miejsca |
 | B4 | CI: testy + próg pokrycia + `paths-ignore` | M2 | PR ze zmianą tylko w `docs/` nie uruchamia CI; spadek pokrycia poniżej progu blokuje scalenie |
 | B5 | Szkielet projektu Android | M3 | Aplikacja startuje na emulatorze, CI buduje APK |

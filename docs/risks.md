@@ -4,7 +4,8 @@ Ocena: **P** = prawdopodobieństwo (1 rzadko … 5 prawie pewne), **W** = wpływ
 
 | ID | Ryzyko | P | W | Wynik | Mitygacja | Właściciel |
 |---|---|---|---|---|---|---|
-| R1 | Przypomnienia o lekach w wersji web nie są niezawodne (przeglądarka usypia stronę) | 4 | 5 | **20** | Wersja natywna z alarmami (M4); do tego czasu jasna informacja w aplikacji, że to nie jest budzik | Robert / Claude |
+| R1 | Przypomnienia o lekach w wersji web nie są niezawodne (przeglądarka usypia stronę) | 4 | 5 | **20** | Decyzja o wersji natywnej podjęta (ADR-0001), alarmy w M4; do tego czasu jasna informacja w aplikacji, że to nie jest budzik | Robert / Claude |
+| R15 | Dane z warstwy LLM (BYOK) wyciekają lub trafiają do trenowania modeli (free tier) | 3 | 4 | 12 | Anonimizacja slotów i celów, zgoda jawna, domyślnie wyłączone, ostrzeżenie o free tier | Wątek prawny |
 | R2 | Kod prototypu nie był uruchomiony ani przetestowany | 4 | 4 | **16** | B1 i B3: uruchomienie, wydzielenie silnika, testy jednostkowe | Claude |
 | R3 | Zależność od platformy artefaktów (magazyn, konektory, zmiany zasad) | 3 | 4 | 12 | Eksport/kopia zapasowa (B11), przejście na Room | Claude |
 | R4 | Format odpowiedzi konektora Kalendarza zgadnięty, import może nie działać | 4 | 3 | 12 | Zweryfikować na prawdziwym kalendarzu; tryb ręczny i import .ics jako plan B | Claude |
