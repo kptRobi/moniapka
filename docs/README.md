@@ -4,6 +4,7 @@
 
 - **Stack dziś:** aplikacja webowa w jednym pliku HTML/JS (bez frameworka), zapis lokalny + synchronizacja przez konto Claude, import z Kalendarza Google.
 - **Decyzja:** natywna aplikacja Android (Kotlin), prototyp web to tylko makieta ([ADR-0001](adr/0001-platforma.md)). Docelowo Google Play.
+- **Zasady architektury:** LLM tylko tłumaczy życzenia na reguły, a plan zawsze układa solver na telefonie ([ADR-0003](adr/0003-algorytm-planowania.md)); każda zmiana planu wymaga zatwierdzenia; integracje to wymienne moduły ([ADR-0008](adr/0008-architektura-modulowa.md)); przypomnienia o lekach według [ADR-0007](adr/0007-przypomnienia.md).
 - **Repozytorium:** może być prywatne. Pliki w `docs/` nie wymagają publicznego repo. Przy prywatnym repo minuty GitHub Actions są limitowane planem (testy na emulatorze zużywają ich dużo), w publicznym są bezpłatne. Aktualny limit sprawdź w cenniku GitHub.
 - **Gdzie publikujemy dziś (prototyp):** jako strona (artefakt) pod linkiem claude.ai, otwierana na Androidzie w przeglądarce. Wersja natywna (Kotlin) to decyzja otwarta, patrz [ADR-0001](adr/0001-platforma.md).
 - **Status:** prototyp. Kod jest napisany, ale **nie był jeszcze uruchomiony ani przetestowany** i nie jest opublikowany.

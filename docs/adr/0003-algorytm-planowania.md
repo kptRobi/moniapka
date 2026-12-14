@@ -1,43 +1,53 @@
 # ADR-0003: Algorytm planowania
-**Status:** Proponowana (kierunek wskazany przez użytkownika: LLM jako główna ścieżka; formalna akceptacja czeka na przegląd prawny i próbę na realnym tygodniu)
+**Status:** Zaakceptowana kierunkowo (Robert, 2026-12-14, po researchu podobnych rozwiązań). Szczegóły integracji z Gemini czekają na przegląd prawny.
 
 ## Kontekst
-Użytkownik chce, by plan sam optymalizował czas: w dzień z 3 godzinami wolnego pasuje trening, we wtorek z pół godziną lepiej 15 minut włoskiego. Ten algorytm jest sercem aplikacji. Użytkownik skłania się ku wykorzystaniu modelu językowego (LLM), a obawia się RODO. Dane o lekach i wizytach to **dane dotyczące zdrowia**, czyli szczególna kategoria danych (art. 9 RODO), z podwyższonymi wymaganiami.
+Plan ma sam optymalizować czas: w dzień z 3 godzinami wolnego pasuje trening, we wtorek z pół godziną lepiej 15 minut włoskiego. Użytkownik chce mówić do aplikacji po ludzku („po pracy nie mam siły na trening”) i korzystać z modelu językowego (LLM), a dane o lekach i wizytach to dane o zdrowiu (art. 9 RODO).
 
-## Warianty
-**A. Klasyczna heurystyka (solver)** – zwykły algorytm: sztywne wydarzenia, potem obowiązki cykliczne, potem cele rozmieszczane w dniach z największym wolnym czasem, z unikaniem dni pod rząd i skracaniem sesji (z 45 min do 15 min) gdy dzień jest ciasny. Zalety: działa offline, przewidywalny, darmowy, łatwy do testów, zero kwestii RODO. Wady: sztywniejszy, nie „rozumie” niuansów typu „po pracy nie mam siły na trening”.
+Pierwsza wersja tej decyzji (2026-12-13) zakładała, że **LLM układa plan**, a solver go tylko sprawdza. Research z 2026-12-14 pokazał, że lepiej działa podział odwrotny:
+- W benchmarku TravelPlanner sam LLM dawał poprawny plan w ok. 10% zadań, a LLM zamieniający opis na ograniczenia + solver w 93,9% ([arXiv 2404.11891](https://arxiv.org/abs/2404.11891)).
+- MeetMate (Microsoft, [arXiv 2312.06908](https://arxiv.org/abs/2312.06908)): LLM zamienia każde życzenie na regułę z wagą, solver ocenia terminy. Preferencje wychodzą dopiero, gdy użytkownik widzi propozycje; potrzebne są krótkie wyjaśnienia „dlaczego tu”.
+- Motion i FlowSavvy, najbliższe komercyjne aplikacje, planują silnikiem opartym na regułach (terminy, priorytety, godziny planowania, minimalna długość kawałka), a AI jest u nich warstwą wejścia.
 
-**B. LLM jako jedyny planista** – model dostaje opis tygodnia i zwraca plan. Zalety: elastyczność i naturalny język. Wady: wymaga internetu, odpowiedzi bywają błędne (nakładające się terminy) i trzeba je walidować, koszt, wysyłanie danych na zewnątrz.
+## Decyzja: „LLM tłumaczy, solver układa”
+1. **Solver jest jedynym planistą.** Zawsze on układa tydzień, offline, bez sieci. Uwzględnia reguły twarde (nie wolno) i miękkie (lepiej, z wagą).
+2. **LLM jest tłumaczem i koordynatorem.** Zamienia tekst użytkownika (i tekst ze zrzutu po lokalnym OCR) na listę **zmian** w formacie JSON według stałego schematu: te same zmiany, które tworzy ręczna edycja (`Change` z PR #7: dodaj/przenieś/usuń wydarzenie, dodaj/usuń cel), plus zmiany reguł (`AddRule`, `RemoveRule`). LLM nie zwraca planu ani godzin leków.
+3. **Każda zmiana przechodzi przez zatwierdzenie.** Zmiany z LLM trafiają na kartę propozycji z opisem po polsku („Zrozumiałem: trening nie po pracy. OK?”). Po akceptacji solver układa nowy plan, a **różnice względem obecnego planu** (przesunięte i nowe bloki) też są pokazywane do zatwierdzenia. Plan zmienia się dopiero po akceptacji użytkownika (decyzja Roberta, 2026-12-14).
+4. **Stabilność planu.** Bloki z dziś i z przeszłości są zamrożone. Solver dostaje karę punktową za każde przesunięcie bloku względem zatwierdzonego planu, żeby nie przestawiać tygodnia przy każdej drobnej zmianie (lekcja z Motion).
+5. **Walidacja odpowiedzi LLM:** zgodność ze schematem, tylko znane znaczniki (`Redactor.unknownTokens`, ADR-0006), zakresy godzin i dni. Odpowiedź niezgodna jest odrzucana w całości.
+6. **LLM wołany tylko przy zmianie życzeń**, nie przy każdym planowaniu. Reguły są zapisane lokalnie i działają bez sieci, więc limity darmowego poziomu i brak internetu nie blokują planowania.
 
-**C. Hybryda (wybrana)** – LLM jest główną ścieżką, ale każdy plan przechodzi walidację silnika, a heurystyka A jest siatką bezpieczeństwa. Bez klucza i bez internetu aplikacja nadal działa w pełni.
+### Źródła zmian (wymienne moduły, patrz [ADR-0008](0008-architektura-modulowa.md))
+Wszystkie implementują jeden interfejs (roboczo `RuleTranslator`: tekst → `List<Change>`), wybierane w tej kolejności, z automatycznym przejściem do następnego:
+1. **Formularz bez LLM** (zawsze dostępny, domyślny): reguły wybierane z listy, np. pora dnia dla celu, „nie po wydarzeniu kategorii X”, preferowane dni, maksimum rzeczy w dniu.
+2. **Gemini Nano na telefonie** (ML Kit GenAI Prompt API, beta): darmowo i offline, tylko na wybranych telefonach. Wystarcza do tłumaczenia jednego zdania na regułę.
+3. **Gemini z kluczem użytkownika (BYOK)**: opcja „tryb zaawansowany” dla chętnych. Zwykłe zapytanie REST z wymuszonym schematem JSON. Firebase AI Logic się nie nadaje, bo używa klucza projektu, nie użytkownika.
 
-## Decyzja (kierunek użytkownika, 2026-12-13)
-Trzy ścieżki planowania, używane w tej kolejności, z **automatycznym przejściem do następnej** przy braku klucza, braku internetu, błędzie lub limicie zapytań:
+### Rodzaje reguł (pierwsza wersja)
+| Reguła | Przykład | Rodzaj |
+|---|---|---|
+| Pora dnia dla celu lub kategorii | włoski rano (7:00–12:00) | miękka z wagą lub twarda |
+| Nie bezpośrednio po wydarzeniu kategorii | trening nie po pracy | miękka |
+| Preferowane / zakazane dni | rysowanie nie w poniedziałek | miękka lub twarda |
+| Maksimum elementów lub minut w dniu | najwyżej 3 rzeczy w dzień roboczy | twarda |
+| Rozkład tygodnia | równomiernie vs jak najwcześniej (jak „Balanced / Front-load” w FlowSavvy) | ustawienie |
 
-1. **Główna: LLM z własnym kluczem Gemini (BYOK, „bring your own key”).** Zapytania idą prosto z telefonu do Google, bez naszego serwera, więc nie prowadzimy własnego solvera ani nie pośredniczymy w przetwarzaniu danych.
-2. **Awaryjna: Gemini Nano na telefonie.** To mały model działający lokalnie (przez systemowy AICore / ML Kit GenAI), bez internetu i bez wysyłania danych. Ograniczenie: dostępny tylko na wybranych, nowszych telefonach, więc nie można go zakładać u każdego. Jakość niższa niż modelu w chmurze.
-3. **Ostateczna: klasyczny solver** (heurystyka, wariant A). Zawsze dostępny offline. Pełni też drugą rolę: **waliduje** wynik z LLM (brak nakładek, tylko wolne okna, sztywne wydarzenia nietknięte) i poprawia go lub odrzuca.
-
-### Kroki dla użytkownika (onboarding klucza)
-1. Aplikacja wyjaśnia prostym językiem, po co klucz i co zostanie wysłane (patrz [instrukcja](../user-guide-llm.md)).
-2. Użytkownik zakłada klucz w Google AI Studio (konto Google wystarcza).
-3. Kopiuje klucz i wkleja do aplikacji ze schowka (przycisk „Wklej”). Aplikacja czyści schowek po wklejeniu, o ile system na to pozwala.
-4. Klucz jest zapisywany w **Android Keystore** (szyfrowany magazyn systemu), nigdy w zwykłych plikach ani w kopii zapasowej.
-5. Aplikacja pokazuje ekran **jawnej zgody** z listą tego, co jest wysyłane, i dopiero po jej zatwierdzeniu włącza ścieżkę 1. Zgodę można wycofać w ustawieniach, co usuwa klucz.
-6. Brak klucza, brak zgody, limit lub błąd: cicho przechodzimy do ścieżki 2, a potem 3 i pokazujemy użytkownikowi, której ścieżki użyto.
-
-Podpięcie konta Google przez OAuth zamiast klucza jest możliwe, ale trudniejsze (weryfikacja aplikacji przez Google), więc na start klucz API.
+### Wyjaśnienia
+Przy bloku planu krótkie „dlaczego tu” (najważniejsza spełniona reguła) i jawna lista rzeczy, które się nie zmieściły, z podpowiedzią, co poluzować. Przycisk „to mi nie pasuje” przy bloku prowadzi do nowej reguły, a nie tylko do ręcznego przesunięcia.
 
 ## RODO i prywatność
-- Do LLM wysyłamy wyłącznie **zanonimizowane dane**: wolne sloty (np. „pn 17:00–20:00”) i cele („cel A, 3×, 20–45 min”), **bez nazw leków, specjalistów i wizyt**. Nazwy pozostają na telefonie i są podstawiane z powrotem po otrzymaniu odpowiedzi.
-- Warstwa LLM jest **domyślnie wyłączona** i włącza się po jawnej zgodzie z opisem, co jest wysyłane.
-- Uwaga: darmowy poziom (free tier) Gemini API może pozwalać Google na użycie danych do ulepszania usług. Użytkownik musi o tym wiedzieć, a w opisie wskazujemy płatny poziom jako opcję bardziej prywatną.
-- Anonimizacja przed zapisem lokalnym nie jest potrzebna, bo dane zostają na telefonie; anonimizujemy dopiero na wyjściu, przed wysłaniem. Ścieżka Gemini Nano nie wysyła nic poza telefon, więc może dostać pełniejsze dane (do potwierdzenia w przeglądzie prawnym).
+- Do LLM idzie tylko tekst życzenia po anonimizacji (znaczniki z ADR-0006) i lista celów z kategoriami (nazwy wrażliwe jako znaczniki). **Nie** wysyłamy wolnych slotów z kalendarza, godzin wizyt ani nazw leków.
+- Warstwa LLM jest domyślnie wyłączona i włącza się po jawnej zgodzie.
+- **Klucz w UE:** regulamin Gemini API wymaga, by aplikacje udostępniane w EOG korzystały z usług płatnych; pracownik Google potwierdził na forum, że użytkownikom z EOG oferowane są tylko usługi płatne ([wątek](https://discuss.ai.google.dev/t/clarification-on-only-paid-services-for-eea-ch-uk/107860)). W praktyce użytkownik z Polski może musieć podpiąć rozliczenia w Google Cloud. Dlatego klucz nie jest wymogiem, tylko opcją. Do potwierdzenia w przeglądzie prawnym i testem na prawdziwym koncie.
+- Godziny i nazwy leków nigdy nie pochodzą z modelu.
 
 ## Konsekwencje
-+ Aplikacja zawsze działa dzięki ścieżkom 2 i 3. Brak naszego serwera i kosztów. Odpowiedzialność za konto i klucz jest po stronie użytkownika.
-− Użytkownik musi sam założyć klucz (próg wejścia, patrz R16). Plan zależy od limitów darmowego poziomu Gemini i od zmian w ich zasadach. Trzy ścieżki to więcej kodu i testów, każda z innym stylem wyników. Jakość planu z LLM trudna do zagwarantowania, stąd walidacja.
-− Jeśli „serce aplikacji” ma się opierać na LLM, ryzyko jakości (R5) rośnie. Użytkownik zaakceptował ten kompromis.
++ Plan zawsze poprawny (bez nakładek z definicji), jeden styl wyników niezależnie od źródła, mniej danych wysyłanych na zewnątrz, aplikacja w pełni działa bez klucza.
++ Kontrakt LLM to istniejący format propozycji (`Change` + `ProposalCodec`), więc źródła zmian można dodawać i wymieniać bez ruszania solvera.
+− Solver trzeba rozbudować o reguły i punktację (dziś jest zachłanny i nie zna preferencji) oraz o porównanie planów.
+− Jakość tłumaczenia przez Nano niepewna; formularz musi być na tyle wygodny, by wystarczał sam.
 
-## Odrzucone na start
-Hostowany przez nas darmowy, kolejkowany LLM: koszt, utrzymanie, a przede wszystkim robi z nas **procesora danych** zdrowotnych (obowiązki umowne, rejestr przetwarzania, ewentualna ocena skutków). Do rozważenia dopiero po przeglądzie prawnym. Solver z ograniczeniami (np. OR-Tools): lepsze optimum, ale ciężki w aplikacji mobilnej.
+## Odrzucone
+- **LLM jako planista** (pierwsza wersja tej decyzji, też wieloagentowa debata LLM jak w Timebox): niska poprawność, koszt każdego planowania, więcej danych na zewnątrz. Pomysł „kilku recenzentów planu” przejmujemy w wersji deterministycznej: osobne funkcje oceny (równowaga dnia, odpoczynek, terminy) w solverze.
+- **Ciężkie solvery** (OR-Tools nie ma oficjalnej wersji na Androida, Timefold jest pisany pod serwery). Własny solver w Kotlinie wystarcza na tydzień z kilkunastoma elementami; [Choco](https://www.choco-solver.org) (Java, BSD) zostaje jako plan B.
+- **Hostowany przez nas LLM:** robi z nas podmiot przetwarzający dane zdrowotne.
