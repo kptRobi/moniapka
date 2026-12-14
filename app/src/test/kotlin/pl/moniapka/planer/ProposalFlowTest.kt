@@ -43,6 +43,8 @@ class ProposalFlowTest {
         val changes = listOf(
             Change.AddEvent("1", ev), Change.MoveEvent("2", "e1", day, hm(12), hm(13)),
             Change.RemoveEvent("3", "e1"), Change.AddGoal("4", goal), Change.RemoveGoal("5", "g1"),
+            Change.RenameEvent("6", "e1", "Nowa"),
+            Change.AddWeekly("7", pl.moniapka.engine.WeeklyEvent("w", "Joga", Category.SPORT, java.time.DayOfWeek.MONDAY, hm(18), hm(19))),
         )
         assertEquals(changes, ProposalCodec.decode(ProposalCodec.encode(changes)))
     }
@@ -89,5 +91,26 @@ class ProposalFlowTest {
     @Test fun pominieteZmianyWracajaZPowodem() = runBlocking {
         repo.submitProposal(Proposal("p", "x", listOf(Change.RemoveEvent("r", "brak"))))
         assertEquals(listOf("Nie ma takiego wydarzenia"), repo.approveProposal("p", setOf("r")))
+    }
+
+    @Test fun zajecieCotygodnioweZatwierdzoneRozwijaSieWPlanieIdaSieEdytowacIUsuwac() = runBlocking {
+        val joga = pl.moniapka.engine.WeeklyEvent("w", "Joga", Category.SPORT, java.time.DayOfWeek.WEDNESDAY, hm(18), hm(19))
+        repo.submitProposal(Proposal("p1", "x", listOf(Change.AddWeekly("a", joga))))
+        assertTrue(repo.day(day).first().plan.forDay(day).none { it.sourceId == "w" }) // jeszcze propozycja
+        repo.approveProposal("p1", setOf("a"))
+        assertEquals("Joga", repo.day(day).first().plan.forDay(day).single { it.sourceId == "w" }.title)
+        // ten sam wpis w następnym tygodniu
+        val nextWeek = day.plusDays(7)
+        assertTrue(repo.day(nextWeek).first().plan.forDay(nextWeek).any { it.sourceId == "w" })
+        repo.submitProposal(Proposal("p2", "x", listOf(
+            Change.RenameEvent("r", "w", "Joga wieczorna"), Change.MoveEvent("m", "w", day.plusDays(1), hm(17), hm(18)),
+        )))
+        repo.approveProposal("p2", setOf("r", "m"))
+        val w = repo.day(day).first().state.weekly.single()
+        assertEquals("Joga wieczorna", w.title)
+        assertEquals(java.time.DayOfWeek.THURSDAY, w.day)
+        repo.submitProposal(Proposal("p3", "x", listOf(Change.RemoveEvent("d", "w"))))
+        repo.approveProposal("p3", setOf("d"))
+        assertTrue(repo.day(day).first().state.weekly.isEmpty())
     }
 }

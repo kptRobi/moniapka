@@ -8,16 +8,19 @@ import android.os.Build
 import java.time.LocalDateTime
 import java.time.ZoneId
 import pl.moniapka.engine.Medication
+import pl.moniapka.engine.MedicationReminders
 
 /** Planuje jeden alarm na lek: zawsze na najbliższą dawkę; po odpaleniu odbiornik planuje następną. */
-class AlarmScheduler(private val context: Context) {
+class AlarmScheduler(private val context: Context) : MedicationReminders {
     private val alarms get() = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
     /** Od Androida 12 zgoda na dokładne alarmy może być wyłączona; wtedy alarm będzie przybliżony. */
-    fun canScheduleExact(): Boolean =
+    override fun canScheduleExact(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
 
-    fun schedule(med: Medication, now: LocalDateTime = LocalDateTime.now()) {
+    override fun schedule(med: Medication) = schedule(med, LocalDateTime.now())
+
+    fun schedule(med: Medication, now: LocalDateTime) {
         val next = med.nextDose(now)
         if (next == null) {
             cancel(med.id)
@@ -32,12 +35,13 @@ class AlarmScheduler(private val context: Context) {
         }
     }
 
-    fun cancel(medId: String) {
+    override fun cancel(medId: String) {
         alarms.cancel(pendingIntent(medId, ""))
     }
 
-    fun rescheduleAll(meds: List<Medication>, now: LocalDateTime = LocalDateTime.now()) =
-        meds.forEach { schedule(it, now) }
+    override fun rescheduleAll(meds: List<Medication>) = rescheduleAll(meds, LocalDateTime.now())
+
+    fun rescheduleAll(meds: List<Medication>, now: LocalDateTime) = meds.forEach { schedule(it, now) }
 
     private fun pendingIntent(medId: String, name: String): PendingIntent {
         val intent = Intent(context, MedicationReceiver::class.java)

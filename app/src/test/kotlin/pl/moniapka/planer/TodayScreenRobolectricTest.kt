@@ -105,8 +105,8 @@ class TodayScreenRobolectricTest {
     }
 
     @Test fun dodanieWydarzeniaTworzyPropozycjeZPoprawnymCzasem() {
-        var proposed: pl.moniapka.engine.FixedEvent? = null
-        rule.setContent { TodayScreen(data(), today, onProposeEvent = { proposed = it }) }
+        var proposed: List<pl.moniapka.engine.Change>? = null
+        rule.setContent { TodayScreen(data(), today, onPropose = { proposed = it }) }
         rule.onNodeWithTag("add-event").performClick()
         rule.onNodeWithTag("ev-save").assertIsNotEnabled()
         rule.onNodeWithTag("ev-title").performTextInput("Dentysta")
@@ -114,8 +114,65 @@ class TodayScreenRobolectricTest {
         rule.onNodeWithTag("ev-save").assertIsNotEnabled()
         rule.onNodeWithTag("ev-end").performTextReplacement("10:30")
         rule.onNodeWithTag("ev-save").assertIsEnabled().performClick()
-        assertEquals("Dentysta", proposed!!.title)
-        assertEquals(today, proposed!!.date)
-        assertEquals(10 * 60 + 30, proposed!!.end)
+        val e = (proposed!!.single() as pl.moniapka.engine.Change.AddEvent).event
+        assertEquals("Dentysta", e.title)
+        assertEquals(today, e.date)
+        assertEquals(10 * 60 + 30, e.end)
+    }
+
+    @Test fun dodanieZajeciaCotygodniowego() {
+        var proposed: List<pl.moniapka.engine.Change>? = null
+        rule.setContent { TodayScreen(data(), today, onPropose = { proposed = it }) }
+        rule.onNodeWithTag("add-event").performClick()
+        rule.onNodeWithTag("ev-title").performTextInput("Siłownia")
+        rule.onNodeWithTag("ev-weekly").performClick()
+        rule.onNodeWithTag("ev-save").performClick()
+        val w = (proposed!!.single() as pl.moniapka.engine.Change.AddWeekly).event
+        assertEquals(today.dayOfWeek, w.day)
+    }
+
+    @Test fun edycjaNazwyICzasuTworzyDwieZmiany() {
+        var proposed: List<pl.moniapka.engine.Change>? = null
+        rule.setContent { TodayScreen(data(), today, onPropose = { proposed = it }) }
+        rule.onNodeWithTag("edit-praca-3").performClick() // środa w danych startowych
+        rule.onNodeWithTag("edit-title").performTextReplacement("Praca zdalna")
+        rule.onNodeWithTag("edit-start").performTextReplacement("10:00")
+        rule.onNodeWithTag("edit-save").assertIsEnabled().performClick()
+        val c = proposed!!
+        assertEquals(2, c.size)
+        assertEquals("Praca zdalna", (c[0] as pl.moniapka.engine.Change.RenameEvent).title)
+        val m = c[1] as pl.moniapka.engine.Change.MoveEvent
+        assertEquals("praca-3", m.eventId)
+        assertEquals(10 * 60, m.start)
+    }
+
+    @Test fun edycjaBezZmianNicNieProponuje() {
+        var proposed: List<pl.moniapka.engine.Change>? = null
+        rule.setContent { TodayScreen(data(), today, onPropose = { proposed = it }) }
+        rule.onNodeWithTag("edit-praca-3").performClick()
+        rule.onNodeWithTag("edit-save").performClick()
+        assertEquals(emptyList<pl.moniapka.engine.Change>(), proposed)
+    }
+
+    @Test fun usuniecieWydarzeniaProponujeUsuniecie() {
+        var proposed: List<pl.moniapka.engine.Change>? = null
+        rule.setContent { TodayScreen(data(), today, onPropose = { proposed = it }) }
+        rule.onNodeWithTag("edit-praca-3").performClick()
+        rule.onNodeWithTag("edit-delete").performClick()
+        assertEquals("praca-3", (proposed!!.single() as pl.moniapka.engine.Change.RemoveEvent).eventId)
+    }
+
+    @Test fun bledneCzasyBlokujaZapisEdycji() {
+        rule.setContent { TodayScreen(data(), today) }
+        rule.onNodeWithTag("edit-praca-3").performClick()
+        rule.onNodeWithTag("edit-end").performTextReplacement("08:00")
+        rule.onNodeWithTag("edit-save").assertIsNotEnabled()
+    }
+
+    @Test fun zajecieCykliczneMaZnacznikWPlanie() {
+        val d = SampleData.inputs(today).let { DayData(SampleData.plan(today), it.medications, emptySet(),
+            state = pl.moniapka.engine.PlannerState(emptyList(), emptyList(), it.weekly)) }
+        rule.setContent { TodayScreen(d, today) }
+        rule.onNodeWithText("Praca ⟳", substring = true).assertExists()
     }
 }

@@ -10,6 +10,7 @@ import pl.moniapka.engine.ChoreSchedule
 import pl.moniapka.engine.FixedEvent
 import pl.moniapka.engine.Goal
 import pl.moniapka.engine.Medication
+import pl.moniapka.engine.WeeklyEvent
 
 @Entity(tableName = "fixed_event")
 data class FixedEventEntity(
@@ -98,3 +99,17 @@ data class CompletionEntity(val key: String, val date: String)
 
 @Entity(tableName = "meta")
 data class MetaEntity(@PrimaryKey val name: String, val value: String)
+
+@Entity(tableName = "weekly_event")
+data class WeeklyEventEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val category: String,
+    val day: Int,
+    val start: Int,
+    val end: Int,
+) {
+    fun toModel() = WeeklyEvent(id, title, Category.valueOf(category), DayOfWeek.of(day), start, end)
+}
+
+fun WeeklyEvent.toEntity() = WeeklyEventEntity(id, title, category.name, day.value, start, end)

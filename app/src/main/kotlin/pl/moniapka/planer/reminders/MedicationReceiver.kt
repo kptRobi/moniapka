@@ -14,8 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import pl.moniapka.planer.R
-import pl.moniapka.planer.data.PlannerDatabase
-import pl.moniapka.planer.data.PlannerRepository
+import pl.moniapka.planer.AppModules
 
 /** Odpala się o godzinie dawki: pokazuje powiadomienie i planuje kolejny alarm. */
 class MedicationReceiver : BroadcastReceiver() {
@@ -26,8 +25,8 @@ class MedicationReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val repo = PlannerRepository(PlannerDatabase.get(context).dao())
-                repo.medication(id)?.let { AlarmScheduler(context).schedule(it) }
+                val repo = AppModules.repository(context)
+                repo.medication(id)?.let { AppModules.reminders(context).schedule(it) }
             } finally {
                 pending?.finish()
             }

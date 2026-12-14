@@ -26,6 +26,14 @@ object ProposalCodec {
                             put("date", c.date.toString()); put("start", c.start); put("end", c.end)
                         }
                         is Change.RemoveEvent -> { put("t", "removeEvent"); put("eventId", c.eventId) }
+                        is Change.RenameEvent -> { put("t", "renameEvent"); put("eventId", c.eventId); put("title", c.title) }
+                        is Change.AddWeekly -> {
+                            put("t", "addWeekly")
+                            put("event", JSONObject(c.event.toEntity().let {
+                                mapOf("id" to it.id, "title" to it.title, "category" to it.category,
+                                    "day" to it.day, "start" to it.start, "end" to it.end)
+                            }))
+                        }
                         is Change.AddGoal -> {
                             put("t", "addGoal")
                             put("goal", JSONObject(c.goal.toEntity().let {
@@ -57,6 +65,13 @@ object ProposalCodec {
                     id, o.getString("eventId"), LocalDate.parse(o.getString("date")), o.getInt("start"), o.getInt("end"),
                 )
                 "removeEvent" -> Change.RemoveEvent(id, o.getString("eventId"))
+                "renameEvent" -> Change.RenameEvent(id, o.getString("eventId"), o.getString("title"))
+                "addWeekly" -> o.getJSONObject("event").let {
+                    Change.AddWeekly(id, WeeklyEventEntity(
+                        it.getString("id"), it.getString("title"), it.getString("category"),
+                        it.getInt("day"), it.getInt("start"), it.getInt("end"),
+                    ).toModel())
+                }
                 "addGoal" -> o.getJSONObject("goal").let {
                     Change.AddGoal(id, GoalEntity(
                         it.getString("id"), it.getString("title"), it.getString("category"),

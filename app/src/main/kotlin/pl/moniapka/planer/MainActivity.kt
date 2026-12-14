@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,7 +72,7 @@ class MainActivity : ComponentActivity() {
                             vm.saveMedication(it)
                         },
                         onDeleteMedication = vm::deleteMedication,
-                        onProposeEvent = vm::proposeEvent,
+                        onPropose = vm::propose,
                         onApprove = vm::approve,
                         onReject = vm::reject,
                         newMedicationId = vm::newMedicationId,
@@ -101,9 +102,9 @@ fun TodayScreen(
     onDone: (String, Boolean) -> Unit = { _, _ -> },
     onSaveMedication: (Medication) -> Unit = {},
     onDeleteMedication: (Medication) -> Unit = {},
-    newMedicationId: () -> String = { "med-test" },
+    newMedicationId: () -> String = { java.util.UUID.randomUUID().toString() },
     onAllowExactAlarms: () -> Unit = {},
-    onProposeEvent: (pl.moniapka.engine.FixedEvent) -> Unit = {},
+    onPropose: (List<pl.moniapka.engine.Change>) -> Unit = {},
     onApprove: (String, Set<String>) -> Unit = { _, _ -> },
     onReject: (String) -> Unit = {},
 ) {
@@ -111,6 +112,7 @@ fun TodayScreen(
     val meds = remember(data, today) { medicationsFor(today, data.medications) }
     var showAdd by remember { mutableStateOf(false) }
     var showAddEvent by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<PlanItem?>(null) }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text("Dziś", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("title")) }
         if (!exactAlarmsAllowed) {
@@ -141,14 +143,26 @@ fun TodayScreen(
         item { Button({ showAddEvent = true }, Modifier.testTag("add-event")) { Text("Dodaj wydarzenie") } }
         item { Text("Plan", style = MaterialTheme.typography.titleMedium) }
         items(items, key = { doneKey(it) }) { item ->
-            PlanRow(item, doneKey(item) in data.done) { onDone(doneKey(item), it) }
+            PlanRow(
+                item, doneKey(item) in data.done, recurring = data.state.weekly.any { it.id == item.sourceId },
+                onEdit = { editing = item },
+            ) { onDone(doneKey(item), it) }
         }
     }
     if (showAddEvent) {
         AddEventDialog(
             today = today,
             onDismiss = { showAddEvent = false },
-            onSave = { onProposeEvent(it); showAddEvent = false },
+            onSave = { onPropose(listOf(it)); showAddEvent = false },
+            newId = newMedicationId,
+        )
+    }
+    editing?.let { item ->
+        EditEventDialog(
+            item, recurring = data.state.weekly.any { it.id == item.sourceId },
+            onDismiss = { editing = null },
+            onSave = { onPropose(it); editing = null },
+            newId = newMedicationId,
         )
     }
     if (showAdd) {
@@ -163,14 +177,24 @@ fun TodayScreen(
 }
 
 @Composable
-private fun PlanRow(item: PlanItem, checked: Boolean, onChecked: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun PlanRow(
+    item: PlanItem,
+    checked: Boolean,
+    recurring: Boolean,
+    onEdit: () -> Unit,
+    onChecked: (Boolean) -> Unit,
+) {
+    val editable = item.kind == ItemKind.FIXED
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = if (editable) Modifier.testTag("edit-${item.sourceId}").clickable(onClick = onEdit) else Modifier,
+    ) {
         if (item.kind == ItemKind.FIXED) {
             Spacer(Modifier.width(48.dp))
         } else {
             Checkbox(checked, onChecked, Modifier.testTag("check-${item.sourceId}"))
         }
-        Text("${formatMinute(item.start)}–${formatMinute(item.end)}  ${item.title}")
+        Text("${formatMinute(item.start)}–${formatMinute(item.end)}  ${item.title}" + if (recurring) " ⟳" else "")
     }
 }
 
@@ -264,11 +288,13 @@ fun ProposalCard(
 private fun AddEventDialog(
     today: java.time.LocalDate,
     onDismiss: () -> Unit,
-    onSave: (pl.moniapka.engine.FixedEvent) -> Unit,
+    onSave: (pl.moniapka.engine.Change) -> Unit,
+    newId: () -> String,
 ) {
     var title by remember { mutableStateOf("") }
     var start by remember { mutableStateOf("09:00") }
     var end by remember { mutableStateOf("10:00") }
+    var weekly by remember { mutableStateOf(false) }
     val s = parseTime(start)
     val e = parseTime(end)
     val valid = title.isNotBlank() && s != null && e != null && s < e
@@ -278,16 +304,23 @@ private fun AddEventDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(title, { title = it }, label = { Text("Nazwa") }, modifier = Modifier.testTag("ev-title"))
-                OutlinedTextField(start, { start = it }, label = { Text("Od (GG:MM)" ) }, isError = s == null, modifier = Modifier.testTag("ev-start"))
+                OutlinedTextField(start, { start = it }, label = { Text("Od (GG:MM)") }, isError = s == null, modifier = Modifier.testTag("ev-start"))
                 OutlinedTextField(end, { end = it }, label = { Text("Do (GG:MM)") }, isError = e == null || (s != null && s >= e), modifier = Modifier.testTag("ev-end"))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(weekly, { weekly = it }, Modifier.testTag("ev-weekly"))
+                    Text("Powtarzaj co tydzień")
+                }
             }
         },
         confirmButton = {
             TextButton(
                 {
+                    val id = "ev-" + newId()
                     onSave(
-                        pl.moniapka.engine.FixedEvent(
-                            "ev-" + java.util.UUID.randomUUID(), title.trim(), Category.PRYWATNE, today, s!!, e!!,
+                        if (weekly) pl.moniapka.engine.Change.AddWeekly(
+                            "chg-$id", pl.moniapka.engine.WeeklyEvent(id, title.trim(), Category.PRYWATNE, today.dayOfWeek, s!!, e!!),
+                        ) else pl.moniapka.engine.Change.AddEvent(
+                            "chg-$id", pl.moniapka.engine.FixedEvent(id, title.trim(), Category.PRYWATNE, today, s!!, e!!),
                         ),
                     )
                 },
@@ -295,5 +328,54 @@ private fun AddEventDialog(
             ) { Text("Zaproponuj") }
         },
         dismissButton = { TextButton(onDismiss) { Text("Anuluj") } },
+    )
+}
+
+/** Edycja i usuwanie istniejącego wydarzenia; wynik to lista zmian do zatwierdzenia, nie zapis wprost. */
+@Composable
+private fun EditEventDialog(
+    item: PlanItem,
+    recurring: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (List<pl.moniapka.engine.Change>) -> Unit,
+    newId: () -> String,
+) {
+    var title by remember { mutableStateOf(item.title) }
+    var start by remember { mutableStateOf(formatMinute(item.start)) }
+    var end by remember { mutableStateOf(formatMinute(item.end)) }
+    val s = parseTime(start)
+    val e = parseTime(end)
+    val valid = title.isNotBlank() && s != null && e != null && s < e
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (recurring) "Edytuj (dotyczy każdego tygodnia)" else "Edytuj wydarzenie") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(title, { title = it }, label = { Text("Nazwa") }, modifier = Modifier.testTag("edit-title"))
+                OutlinedTextField(start, { start = it }, label = { Text("Od (GG:MM)") }, isError = s == null, modifier = Modifier.testTag("edit-start"))
+                OutlinedTextField(end, { end = it }, label = { Text("Do (GG:MM)") }, isError = e == null || (s != null && s >= e), modifier = Modifier.testTag("edit-end"))
+            }
+        },
+        confirmButton = {
+            TextButton(
+                {
+                    val changes = buildList<pl.moniapka.engine.Change> {
+                        if (title.trim() != item.title) add(pl.moniapka.engine.Change.RenameEvent("chg-" + newId(), item.sourceId, title.trim()))
+                        if (s != item.start || e != item.end) add(pl.moniapka.engine.Change.MoveEvent("chg-" + newId(), item.sourceId, item.date, s!!, e!!))
+                    }
+                    onSave(changes)
+                },
+                enabled = valid, modifier = Modifier.testTag("edit-save"),
+            ) { Text("Zaproponuj zmianę") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(
+                    { onSave(listOf(pl.moniapka.engine.Change.RemoveEvent("chg-" + newId(), item.sourceId))) },
+                    modifier = Modifier.testTag("edit-delete"),
+                ) { Text("Usuń") }
+                TextButton(onDismiss) { Text("Anuluj") }
+            }
+        },
     )
 }
