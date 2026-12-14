@@ -1,51 +1,148 @@
 package pl.moniapka.planer
 
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.DayOfWeek
+import java.time.format.TextStyle
+import java.util.Locale
+import pl.moniapka.engine.Category
 import pl.moniapka.engine.ItemKind
+import pl.moniapka.engine.Medication
 import pl.moniapka.engine.PlanItem
 import pl.moniapka.engine.formatMinute
+import pl.moniapka.engine.hm
+import pl.moniapka.engine.medicationsFor
+import pl.moniapka.planer.data.DayData
 
 class MainActivity : ComponentActivity() {
+    private val vm: TodayViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { TodayScreen(LocalDate.now()) } }
-    }
-}
-
-@Composable
-fun TodayScreen(today: LocalDate) {
-    val items = remember(today) { SampleData.plan(today).forDay(today) }
-    val done = remember { mutableStateMapOf<String, Boolean>() }
-    LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text("Dziś", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("title")) }
-        items(items, key = { "${it.sourceId}-${it.start}" }) { item ->
-            PlanRow(item, done[item.key()] == true) { done[item.key()] = it }
+        setContent {
+            MaterialTheme {
+                val day by vm.day.collectAsStateWithLifecycle()
+                val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+                val data = day
+                if (data != null) {
+                    TodayScreen(
+                        data = data,
+                        exactAlarmsAllowed = vm.canScheduleExact(),
+                        onDone = vm::setDone,
+                        onSaveMedication = {
+                            if (Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            vm.saveMedication(it)
+                        },
+                        onDeleteMedication = vm::deleteMedication,
+                        newMedicationId = vm::newMedicationId,
+                        onAllowExactAlarms = {
+                            if (Build.VERSION.SDK_INT >= 31) {
+                                startActivity(
+                                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")),
+                                )
+                            }
+                        },
+                        today = vm.today,
+                    )
+                }
+            }
         }
     }
 }
 
-private fun PlanItem.key() = "$sourceId-$start"
+fun doneKey(item: PlanItem) = "${item.sourceId}-${item.start}"
+fun doneKey(med: Medication) = "med:${med.id}"
+
+@Composable
+fun TodayScreen(
+    data: DayData,
+    today: java.time.LocalDate,
+    exactAlarmsAllowed: Boolean = true,
+    onDone: (String, Boolean) -> Unit = { _, _ -> },
+    onSaveMedication: (Medication) -> Unit = {},
+    onDeleteMedication: (Medication) -> Unit = {},
+    newMedicationId: () -> String = { "med-test" },
+    onAllowExactAlarms: () -> Unit = {},
+) {
+    val items = remember(data, today) { data.plan.forDay(today) }
+    val meds = remember(data, today) { medicationsFor(today, data.medications) }
+    var showAdd by remember { mutableStateOf(false) }
+    LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { Text("Dziś", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("title")) }
+        if (!exactAlarmsAllowed) {
+            item {
+                Column(Modifier.testTag("exact-warning")) {
+                    Text("Przypomnienia o lekach mogą się spóźniać: brak zgody na dokładne alarmy.")
+                    TextButton(onAllowExactAlarms) { Text("Zezwól w ustawieniach") }
+                }
+            }
+        }
+        if (meds.isNotEmpty()) {
+            item { Text("Leki i suplementy", style = MaterialTheme.typography.titleMedium) }
+            items(meds, key = { it.id }) { med ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        doneKey(med) in data.done, { onDone(doneKey(med), it) },
+                        Modifier.testTag("check-${med.id}"),
+                    )
+                    Text("${formatMinute(med.time)}  ${med.name}", Modifier.weight(1f))
+                    TextButton({ onDeleteMedication(med) }, Modifier.testTag("delete-${med.id}")) { Text("Usuń") }
+                }
+            }
+        }
+        item { Button({ showAdd = true }, Modifier.testTag("add-med")) { Text("Dodaj lek lub suplement") } }
+        item { Text("Plan", style = MaterialTheme.typography.titleMedium) }
+        items(items, key = { doneKey(it) }) { item ->
+            PlanRow(item, doneKey(item) in data.done) { onDone(doneKey(item), it) }
+        }
+    }
+    if (showAdd) {
+        AddMedicationDialog(
+            onDismiss = { showAdd = false },
+            onSave = { name, time, days, category ->
+                onSaveMedication(Medication(newMedicationId(), name, category, time, days))
+                showAdd = false
+            },
+        )
+    }
+}
 
 @Composable
 private fun PlanRow(item: PlanItem, checked: Boolean, onChecked: (Boolean) -> Unit) {
@@ -57,4 +154,60 @@ private fun PlanRow(item: PlanItem, checked: Boolean, onChecked: (Boolean) -> Un
         }
         Text("${formatMinute(item.start)}–${formatMinute(item.end)}  ${item.title}")
     }
+}
+
+/** Parsuje „8:30" lub „08:30"; zwraca null dla błędnej godziny. */
+fun parseTime(text: String): Int? {
+    val parts = text.trim().split(':')
+    if (parts.size != 2) return null
+    val h = parts[0].toIntOrNull() ?: return null
+    val m = parts[1].toIntOrNull() ?: return null
+    return if (h in 0..23 && m in 0..59) hm(h, m) else null
+}
+
+@Composable
+private fun AddMedicationDialog(
+    onDismiss: () -> Unit,
+    onSave: (String, Int, Set<DayOfWeek>, Category) -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    var time by remember { mutableStateOf("08:00") }
+    var days by remember { mutableStateOf(DayOfWeek.entries.toSet()) }
+    var supplement by remember { mutableStateOf(false) }
+    val parsed = parseTime(time)
+    val valid = name.isNotBlank() && parsed != null && days.isNotEmpty()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nowy lek lub suplement") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it }, label = { Text("Nazwa") }, modifier = Modifier.testTag("med-name"))
+                OutlinedTextField(
+                    time, { time = it }, label = { Text("Godzina (GG:MM)") },
+                    isError = parsed == null, modifier = Modifier.testTag("med-time"),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(supplement, { supplement = it }, Modifier.testTag("med-supplement"))
+                    Text("To suplement (nie lek)")
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    DayOfWeek.entries.forEach { d ->
+                        FilterChip(
+                            selected = d in days,
+                            onClick = { days = if (d in days) days - d else days + d },
+                            label = { Text(d.getDisplayName(TextStyle.NARROW, Locale("pl"))) },
+                            modifier = Modifier.testTag("day-${d.value}"),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                { onSave(name.trim(), parsed!!, days, if (supplement) Category.SUPLEMENTY else Category.LEKI) },
+                enabled = valid, modifier = Modifier.testTag("med-save"),
+            ) { Text("Zapisz") }
+        },
+        dismissButton = { TextButton(onDismiss) { Text("Anuluj") } },
+    )
 }
