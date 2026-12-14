@@ -15,7 +15,10 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,23 +32,33 @@ import pl.moniapka.engine.formatMinute
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { TodayScreen(LocalDate.now()) } }
+        val dao = AppDatabase.create(applicationContext).completionDao()
+        setContent { MaterialTheme { TodayRoute(LocalDate.now(), dao) } }
     }
 }
 
+/** Łączy ekran z bazą: odhaczenia przeżywają restart aplikacji. */
 @Composable
-fun TodayScreen(today: LocalDate) {
+fun TodayRoute(today: LocalDate, dao: CompletionDao) {
+    val keys by dao.observeKeys().collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    TodayScreen(today, keys.toSet()) { key, checked ->
+        scope.launch { if (checked) dao.insert(CompletionEntity(key)) else dao.delete(key) }
+    }
+}
+
+fun completionKey(today: LocalDate, item: PlanItem) = "$today|${item.sourceId}|${item.start}"
+
+@Composable
+fun TodayScreen(today: LocalDate, doneKeys: Set<String>, onToggle: (String, Boolean) -> Unit) {
     val items = remember(today) { SampleData.plan(today).forDay(today) }
-    val done = remember { mutableStateMapOf<String, Boolean>() }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text("Dziś", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("title")) }
         items(items, key = { "${it.sourceId}-${it.start}" }) { item ->
-            PlanRow(item, done[item.key()] == true) { done[item.key()] = it }
+            PlanRow(item, completionKey(today, item) in doneKeys) { onToggle(completionKey(today, item), it) }
         }
     }
 }
-
-private fun PlanItem.key() = "$sourceId-$start"
 
 @Composable
 private fun PlanRow(item: PlanItem, checked: Boolean, onChecked: (Boolean) -> Unit) {
