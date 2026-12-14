@@ -79,4 +79,43 @@ class TodayScreenRobolectricTest {
         rule.onNodeWithTag("delete-w").performClick()
         assertEquals("w", deleted)
     }
+
+    @Test fun ekranPokazujePropozycjeIPrzekazujeWybor() {
+        val ev = pl.moniapka.engine.FixedEvent("e", "Wizyta", Category.WIZYTY_ZDROWOTNE, today, 600, 660)
+        val g = pl.moniapka.engine.Goal("g", "Włoski", Category.ROZWOJ, 3, 30)
+        val prop = pl.moniapka.engine.Proposal(
+            "p", "Tekst", listOf(pl.moniapka.engine.Change.AddEvent("c1", ev), pl.moniapka.engine.Change.AddGoal("c2", g)),
+        )
+        var approved: Pair<String, Set<String>>? = null
+        rule.setContent {
+            TodayScreen(data().copy(proposals = listOf(prop)), today, onApprove = { id, acc -> approved = id to acc })
+        }
+        rule.onNodeWithText("Dodaj: Wizyta", substring = true).assertExists()
+        rule.onNodeWithTag("accept-c2").performClick() // odznacz cel
+        rule.onNodeWithTag("approve-p").performClick()
+        assertEquals("p" to setOf("c1"), approved)
+    }
+
+    @Test fun odrzucenieWolaCallback() {
+        val prop = pl.moniapka.engine.Proposal("p", "x", emptyList())
+        var rejected: String? = null
+        rule.setContent { TodayScreen(data().copy(proposals = listOf(prop)), today, onReject = { rejected = it }) }
+        rule.onNodeWithTag("reject-p").performClick()
+        assertEquals("p", rejected)
+    }
+
+    @Test fun dodanieWydarzeniaTworzyPropozycjeZPoprawnymCzasem() {
+        var proposed: pl.moniapka.engine.FixedEvent? = null
+        rule.setContent { TodayScreen(data(), today, onProposeEvent = { proposed = it }) }
+        rule.onNodeWithTag("add-event").performClick()
+        rule.onNodeWithTag("ev-save").assertIsNotEnabled()
+        rule.onNodeWithTag("ev-title").performTextInput("Dentysta")
+        rule.onNodeWithTag("ev-end").performTextReplacement("08:00") // koniec przed początkiem
+        rule.onNodeWithTag("ev-save").assertIsNotEnabled()
+        rule.onNodeWithTag("ev-end").performTextReplacement("10:30")
+        rule.onNodeWithTag("ev-save").assertIsEnabled().performClick()
+        assertEquals("Dentysta", proposed!!.title)
+        assertEquals(today, proposed!!.date)
+        assertEquals(10 * 60 + 30, proposed!!.end)
+    }
 }

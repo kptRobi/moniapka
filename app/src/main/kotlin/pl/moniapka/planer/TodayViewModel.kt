@@ -40,6 +40,22 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
         repo.deleteMedication(med)
     }
 
+    /** Ręczne dodanie wydarzenia trafia do planu dopiero po zatwierdzeniu propozycji. */
+    fun proposeEvent(event: pl.moniapka.engine.FixedEvent) = viewModelScope.launch {
+        repo.submitProposal(
+            pl.moniapka.engine.Proposal(
+                "prop-" + UUID.randomUUID(), "Ręczna edycja",
+                listOf(pl.moniapka.engine.Change.AddEvent("chg-" + UUID.randomUUID(), event)),
+            ),
+        )
+    }
+
+    fun approve(proposalId: String, accepted: Set<String>) = viewModelScope.launch {
+        repo.approveProposal(proposalId, accepted)
+    }
+
+    fun reject(proposalId: String) = viewModelScope.launch { repo.rejectProposal(proposalId) }
+
     fun newMedicationId(): String = "med-" + UUID.randomUUID()
 
     fun canScheduleExact(): Boolean = alarms.canScheduleExact()
