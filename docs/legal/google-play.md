@@ -14,13 +14,13 @@ Stan na 2026-12-13. Nie jest to porada prawna. Strony pomocy Google zmieniają s
 |---|---|---|
 | Leki, suplementy, wizyty | Nie (tylko lokalnie) | Brak zbierania |
 | Zanonimizowane sloty i cele do Gemini (po zgodzie, na życzenie użytkownika, kluczem użytkownika) | Tak, do Google | Ostrożnie: zadeklarować jako udostępnianie z opisem celu „funkcje aplikacji”, opcjonalne. Ostateczny wybór po konsultacji, bo jest to inicjowane przez użytkownika |
-| Czasy zajętości z kalendarza | Zależy: dostawca kalendarza – nie; OAuth – tak, do Google (nasz zapis do kalendarza „Planer”) | Zadeklarować przy OAuth |
+| Zrzuty ekranu i głos wysyłane do Gemini / usługi STT (po zgodzie) | Tak, do Google | Zadeklarować odpowiednie typy danych (np. zdjęcia, nagrania głosu) i cel „funkcje aplikacji”; szczegóły: [input-screenshots-voice.md](input-screenshots-voice.md) |
 Jeśli Planer wysyła cokolwiek zawierającego dane zdrowotne, deklaracja musi być zgodna z polityką prywatności: niezgodność to częsty powód odrzucenia.
 
 ## 2. Aplikacje zdrowotne
 Źródło: [Health apps policy](https://support.google.com/googleplay/android-developer/answer/13996367) i [przegląd zasad](https://support.google.com/googleplay/android-developer/answer/13996823).
 - Aplikacje „health and fitness” (śledzenie danych zdrowotnych, odżywianie, sen, samopoczucie) muszą wypełnić **Health apps declaration** w Play Console (Treść aplikacji).
-- Uprawnienia z listy wrażliwych (m.in. **kalendarz**) wymagają widocznego ujawnienia i wyraźnej zgody użytkownika.
+- Uprawnienia z listy wrażliwych (m.in. **mikrofon**) wymagają widocznego ujawnienia i wyraźnej zgody użytkownika.
 - Twierdzenia zdrowotne: opisać cel, przeznaczenie, ryzyka i zastrzeżenia („skonsultuj się z lekarzem”).
 - **Rekomendacja:** w opisie sklepu unikać słów „leczenie”, „terapia”, „dawkowanie”; pozycjonować jako **planer i przypomnienia** wpisane przez użytkownika. Nie zgłaszać jako aplikacji medycznej (symptom checker itp.), bo nią nie jest.
 

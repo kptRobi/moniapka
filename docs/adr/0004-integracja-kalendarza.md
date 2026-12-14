@@ -1,5 +1,5 @@
 # ADR-0004: Integracja z Kalendarzem Google
-**Status:** Zaakceptowana, wariant A (decyzja Roberta, 2026-12-14): źródło prawdy w aplikacji, Kalendarz Google tylko jako dodatek. Przegląd prawny z 2026-12-13 dodał wariant C jako opcję techniczną odczytu (patrz niżej); nie zmienia wyboru A.
+**Status:** Zastąpiona (decyzja Roberta, 2026-12-14): integracja z Kalendarzem Google jest **poza zakresem**. Wejściem do planera jest język naturalny (tekst, opcjonalnie głos), zrzuty ekranu z opisem oraz ręczna edycja; wynik to plan zatwierdzany przez użytkownika. Wcześniejszy wybór wariantu A tego samego dnia przestał obowiązywać. Treść poniżej zostaje jako zapis historyczny na wypadek powrotu do tematu. Nowe punkty prawne: [legal/input-screenshots-voice.md](../legal/input-screenshots-voice.md). Osobny ADR o formie wejścia jest do napisania.
 
 ## Kontekst
 Użytkownik chce raz w tygodniu wczytać kalendarz, żeby planer znał sztywne rzeczy. Rozważa też prostą drogę: aplikacja jako tylko organizer na Kalendarzu Google.

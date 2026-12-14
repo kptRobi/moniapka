@@ -9,7 +9,7 @@ Stan na 2026-12-13. Nie jest to porada prawna. Poniższe to ocena ryzyka, nie wy
 | **Biblioteki zewnętrzne** (Compose, Room, Kotlin, ewent. OR-Tools) | Zwykle Apache-2.0/MIT; wymagają zachowania informacji o licencji | Ekran „Licencje”, narzędzie do generowania listy w CI (P2) |
 | **Treści, które wpisuje użytkownik** (nazwy celów, notatki) | Należą do użytkownika; my nie nabywamy praw, nie wysyłamy na serwer | Brak licencji na treści w regulaminie; dane lokalnie |
 | **Wynik LLM (plan)** | W polskim i unijnym prawie autorskim ochrona wymaga twórczego wkładu człowieka; czysto maszynowy wynik zwykle nie jest „utworem”. To obszar nieustalony | Nie rościmy praw do planów; plan to dane użytkownika. Nie obiecujemy „własności” wygenerowanych treści |
-| **Dane z Kalendarza** (tytuły, opisy) | Mogą zawierać cudze teksty i dane; to dane użytkownika. Prawo sui generis do baz danych tu nie wchodzi (nie kopiujemy cudzej bazy) | Minimalizacja (C3); brak ponownego udostępniania |
+| **Zrzuty ekranu i teksty wrzucane przez użytkownika** (grafiki, plany) | Mogą zawierać cudze utwory, teksty i dane osobowe; użytek osobisty użytkownika zwykle nie budzi problemu, ale nie przechowujemy ani nie udostępniamy ich dalej. Prawo sui generis do baz danych tu nie wchodzi | Brak zapisu zrzutów po przetworzeniu ([input-screenshots-voice.md](input-screenshots-voice.md)) |
 | **Trenowanie modeli (eksploracja tekstów i danych, TDM)** | Dotyczy trenowania; my nie trenujemy modeli, a regulamin Gemini zakazuje budowania konkurencyjnych modeli | Brak działań; nie zbieramy danych do trenowania |
 | **Ikony, grafiki, fonty, dźwięki** | Wymagają licencji (np. Material Icons – Apache-2.0; własne grafiki – własność twórcy) | Rejestr zasobów w `docs/legal/` przy pierwszym wydaniu (P2) |
 | **Treści pisane przez AI w opisie sklepu** | Brak szczególnych ograniczeń, ale odpowiadamy za zgodność ze stanem faktycznym | Sprawdzić opisy ręcznie |
@@ -17,7 +17,7 @@ Stan na 2026-12-13. Nie jest to porada prawna. Poniższe to ocena ryzyka, nie wy
 Uwaga: polskie przepisy o TDM (implementacja dyrektywy 2019/790) nie były w tym przeglądzie weryfikowane na tekście ustawy. **[DO KONSULTACJI]**, jeśli kiedyś pojawi się trenowanie lub scraping danych.
 
 ## 2. Znaki towarowe i marki
-- Nie używać w nazwie ani ikonie aplikacji „Google”, „Gemini”, „Google Calendar”. Opis „działa z Kalendarzem Google” jest dopuszczalny, jeśli nie sugeruje partnerstwa (ToS Google API 6(c)).
+- Nie używać w nazwie ani ikonie aplikacji „Google”, „Gemini”. Opis „korzysta z Gemini” jest dopuszczalny, jeśli nie sugeruje partnerstwa z Google.
 - Przycisk „Zaloguj się przez Google” tylko według wytycznych marki Google.
 - Sprawdzić dostępność nazwy aplikacji w Play i w rejestrze znaków (UPRP/EUIPO) przed wydaniem.
 

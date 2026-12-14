@@ -24,7 +24,9 @@ Stan na 2026-12-13. Nie jest to porada prawna. Streszczenia z publicznych stron 
 - Sprawdzić przed wydaniem, czy używane API (Prompt API) jest już stabilne, a nie „preview”.
 - Dane pełniejsze (np. nazwy) na tej ścieżce są technicznie możliwe, ale rekomendacja: ta sama zanonimizowana postać, dla prostoty i spójności zgody.
 
-## 3. Kalendarz Google (ADR-0004)
+## 3. Kalendarz Google (ARCHIWUM: poza zakresem od 2026-12-14, ADR-0004 zastąpiona)
+*Zachowane na wypadek powrotu do tematu; nie wchodzi do listy działań.*
+
 Źródła: [Google APIs Terms of Service](https://developers.google.com/terms) (z 2021-11-09), [API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), [Sensitive scope verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification).
 
 - **Zakresy kalendarza są „wrażliwe”.** Publiczna aplikacja potrzebuje weryfikacji: publiczna strona domowa, polityka prywatności na tej samej domenie i podlinkowana na ekranie zgody, uzasadnienie każdego zakresu (z wyjaśnieniem, dlaczego węższy nie wystarcza), film demo (OAuth w języku angielskim, nazwa aplikacji, identyfikator klienta w pasku adresu). Weryfikacja może trwać do ok. 10 dni.

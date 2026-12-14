@@ -8,7 +8,8 @@
 | Plik | Temat |
 |---|---|
 | [action-list.md](action-list.md) | **Lista działań przed publikacją** (najważniejszy plik) |
-| [data-sources-and-apis.md](data-sources-and-apis.md) | Regulaminy: Google Calendar API, Gemini API, Gemini Nano |
+| [input-screenshots-voice.md](input-screenshots-voice.md) | Wejście: język naturalny, zrzuty ekranu, głos (STT) |
+| [data-sources-and-apis.md](data-sources-and-apis.md) | Regulaminy: Gemini API, Gemini Nano (Kalendarz Google: zarchiwizowane, poza zakresem) |
 | [gdpr.md](gdpr.md) | RODO: dane zdrowotne, zgoda, anonimizacja, role |
 | [google-play.md](google-play.md) | Polityki Google Play: Data safety, zdrowie, AI, alarmy, konto deweloperskie |
 | [copyright-and-regulation.md](copyright-and-regulation.md) | Prawo autorskie, znaki, wyrób medyczny, AI Act |
@@ -20,7 +21,7 @@
 ## Najważniejsze wnioski (5 punktów)
 1. **Regulamin Gemini API jest ostrzejszy, niż zakładał ADR-0003.** Obecna wersja (obowiązuje od 2026-03-23) mówi m.in.: tylko 18+, zakaz używania w „poradach medycznych”, w UE/EOG/UK/Szwajcarii dla aplikacji udostępnianych użytkownikom dozwolone są wyłącznie usługi płatne (ze szczegółowymi zasadami danych płatnych), a w usługach bezpłatnych poza tymi regionami dane mogą służyć do ulepszania produktów Google, ze sprawdzaniem przez ludzi. Model BYOK z darmowym kluczem w Polsce wymaga więc doprecyzowania **[DO KONSULTACJI]**.
 2. **Nazwy leków i wizyt nie mogą opuszczać telefonu** (anonimizacja z ADR-0003 jest właściwym kierunkiem). Dodatkowo: godziny przyjmowania leków powinny być ustalane przez silnik, nigdy przez LLM.
-3. **Zakres Kalendarza Google jest „wrażliwy”** w rozumieniu Google, więc publiczna aplikacja wymaga weryfikacji OAuth (strona domowa, polityka prywatności, film demo). Prostsza droga: czytać kalendarz z telefonu przez systemowy dostawca kalendarza (zob. [data-sources-and-apis.md](data-sources-and-apis.md)).
+3. **Zrzuty ekranu i głos to nowe ryzyka.** Obraz może zawierać dane zdrowotne i dane osób trzecich, a nie da się go w pełni zanonimizować, więc potrzebne są osobna zgoda, podgląd z możliwością zamazania i ostrzeżenie przed każdą wysyłką ([input-screenshots-voice.md](input-screenshots-voice.md)). Mikrofon wymaga zgody i uczciwej informacji, dokąd trafia dźwięk. Integracja z Kalendarzem Google jest poza zakresem.
 4. **Google Play**: potrzebna polityka prywatności pod adresem URL, formularz Data safety, deklaracja aplikacji zdrowotnych, deklaracja dokładnych alarmów, a dla nowego konta osobistego test zamknięty (12 testerów przez 14 dni).
 5. **Aplikacja nie może przedstawiać się jako wyrób medyczny ani dawać porad medycznych.** Przypomnienia wpisane przez użytkownika są poza regulacją, o ile nie dodamy zaleceń dawkowania.
 

@@ -10,7 +10,7 @@ Ocena: **P** = prawdopodobieństwo (1 rzadko … 5 prawie pewne), **W** = wpływ
 | R17 | Gemini Nano niedostępny na większości telefonów, a limity darmowego poziomu Gemini zmienią się | 4 | 3 | 12 | Ścieżka 3 zawsze działa; sprawdzanie dostępności w czasie działania; monitorowanie zasad Google | Claude |
 | R2 | Kod prototypu nie był uruchomiony ani przetestowany | 4 | 4 | **16** | B1 i B3: uruchomienie, wydzielenie silnika, testy jednostkowe | Claude |
 | R3 | Zależność od platformy artefaktów (magazyn, konektory, zmiany zasad) | 3 | 4 | 12 | Eksport/kopia zapasowa (B11), przejście na Room | Claude |
-| R4 | Format odpowiedzi konektora Kalendarza zgadnięty, import może nie działać | 4 | 3 | 12 | Zweryfikować na prawdziwym kalendarzu; tryb ręczny i import .ics jako plan B | Claude |
+| R4 | ~~Format odpowiedzi konektora Kalendarza zgadnięty~~ (zamknięte: kalendarz poza zakresem od 2026-12-14) | 1 | 1 | 1 | Nie dotyczy | Claude |
 | R5 | Plan zbyt gęsty lub niepasujący do życia, użytkownik się zniechęca | 3 | 4 | 12 | Limit obłożenia dnia, bufory, jawna lista niezmieszczonych rzeczy, przegląd po pierwszym tygodniu | Claude |
 | R6 | Porzucenie aplikacji po kilku tygodniach | 3 | 4 | 12 | Krótkie sesje, widok „Dziś”, lekkie nagrody; M1 jako test na realnym tygodniu | Robert |
 | R7 | Utrata danych (brak kopii, czyszczenie przeglądarki) | 3 | 4 | 12 | Kopia w koncie, eksport do pliku, testy migracji | Claude |
@@ -22,12 +22,12 @@ Ocena: **P** = prawdopodobieństwo (1 rzadko … 5 prawie pewne), **W** = wpływ
 | R13 | Aplikacja odebrana jako porada medyczna lub wyrób medyczny | 2 | 4 | 8 | Wyłącznie przypomnienia wpisane przez użytkownika, brak zaleceń dawkowania, **godziny leków nigdy z LLM** (C1), zastrzeżenie w aplikacji; regulamin Gemini zakazuje porad medycznych ([legal/copyright-and-regulation.md](legal/copyright-and-regulation.md)) | Wątek prawny |
 | R14 | Emulator w CI wolny lub niestabilny | 3 | 2 | 6 | Testy UI tylko na krytycznych ścieżkach, ponawianie, cache AVD | Claude |
 | R18 | Model BYOK z darmowym kluczem Gemini może kolidować z regulaminem (UE: tylko usługi płatne dla klientów API; „użytek zawodowy”; 18+; zakaz porad medycznych) | 3 | 4 | 12 | Konsultacja prawna, przed publikacją publiczną wyjaśnić darmowy klucz (domyślna ścieżka), potwierdzenie wieku, LLM bez danych zdrowotnych; ścieżki 2 i 3 działają bez klucza | Wątek prawny |
-| R19 | Zakres Kalendarza Google jest wrażliwy: publiczna wersja wymaga weryfikacji OAuth (strona, polityka, film demo, ok. 10 dni i więcej), a w trybie testowym obowiązuje limit użytkowników | 4 | 3 | 12 | Start z systemowym dostawcą kalendarza (bez OAuth), najwęższy zakres, przygotowanie materiałów do weryfikacji | Claude |
+| R19 | Zrzuty ekranu zawierają dane zdrowotne i dane osób trzecich, których nie da się w pełni zanonimizować, a trafiają do Gemini (zwłaszcza przy darmowym kluczu) | 4 | 4 | 16 | Osobna zgoda na obrazy, podgląd z zamazaniem, ostrzeżenie przed każdą wysyłką, OCR i ukrywanie nazw lokalnie, brak zapisu zrzutów ([legal/input-screenshots-voice.md](legal/input-screenshots-voice.md)) | Wątek prawny |
 | R20 | Odrzucenie deklaracji dokładnych alarmów (`USE_EXACT_ALARM`) lub brak zgody użytkownika na `SCHEDULE_EXACT_ALARM` | 3 | 4 | 12 | `SCHEDULE_EXACT_ALARM` z ekranem wyjaśniającym, awaryjnie alarmy niedokładne z ostrzeżeniem, test na realnym telefonie | Claude |
 | R21 | Wymóg 12 testerów przez 14 dni opóźnia pierwszą publikację (konto osobiste) | 4 | 2 | 8 | Zaplanować w M5, zebrać testerów wcześniej | Robert |
 | R22 | Błędna ocena roli RODO (administrator vs użytkownik) lub niezgodność polityki prywatności z działaniem aplikacji | 2 | 4 | 8 | Konsultacja prawna, test C2, brak serwera i analityki, polityka zgodna z Data safety | Wątek prawny |
-| R23 | Zmiany regulaminów Google (Gemini, Calendar, Play) po wydaniu | 3 | 3 | 9 | Przegląd kwartalny (E4), działanie bez ścieżki LLM | Claude |
-| R24 | Dane osób trzecich w wydarzeniach kalendarza (uczestnicy, opisy) | 3 | 3 | 9 | Czytamy tylko czas i zajętość (C3), neutralne tytuły (C5) | Claude |
+| R23 | Zmiany regulaminów Google (Gemini, ML Kit, Play) po wydaniu | 3 | 3 | 9 | Przegląd kwartalny (E4), działanie bez ścieżki LLM | Claude |
+| R24 | Mikrofon i STT: dźwięk może trafiać do usługi chmurowej bez wiedzy użytkownika; niespójność z Data safety | 3 | 3 | 9 | Preferować STT na urządzeniu, uczciwa informacja i zgoda, brak nagrań, weryfikacja mechanizmu (G3, G4) | Claude |
 
 ## Zasady
 - Ryzyka o wyniku ≥ 13 sprawdzamy na początku każdego kamienia milowego.
