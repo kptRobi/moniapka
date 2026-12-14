@@ -232,17 +232,17 @@ private fun AddMedicationDialog(
                     Checkbox(supplement, { supplement = it }, Modifier.testTag("med-supplement"))
                     Text("To suplement (nie lek)")
                 }
-                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                androidx.compose.foundation.layout.FlowRow(
-                    Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    DayOfWeek.entries.forEach { d ->
-                        FilterChip(
-                            selected = d in days,
-                            onClick = { days = if (d in days) days - d else days + d },
-                            label = { Text(d.getDisplayName(TextStyle.NARROW, Locale("pl"))) },
-                            modifier = Modifier.testTag("day-${d.value}"),
-                        )
+                // Dwa wiersze zamiast FlowRow: FlowRow nie działa w AlertDialog (brak pomiarów wewnętrznych).
+                DayOfWeek.entries.chunked(4).forEach { rowDays ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        rowDays.forEach { d ->
+                            FilterChip(
+                                selected = d in days,
+                                onClick = { days = if (d in days) days - d else days + d },
+                                label = { Text(d.getDisplayName(TextStyle.SHORT, Locale("pl"))) },
+                                modifier = Modifier.testTag("day-${d.value}"),
+                            )
+                        }
                     }
                 }
             }
