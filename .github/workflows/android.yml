@@ -58,12 +58,22 @@ jobs:
           disable-animations: true
           script: |
             ./gradlew :app:connectedDebugAndroidTest --stacktrace
+            ./gradlew :app:installDebug :app:installDebugAndroidTest --stacktrace
+            adb shell am instrument -w -e class pl.moniapka.planer.ScreenshotsTest pl.moniapka.planer.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt
+            grep -q 'OK (1 test)' instrument.txt
+            mkdir -p ekrany
+            for f in 1-dzis 2-propozycja-do-zatwierdzenia 3-dodawanie-leku 3-dodawanie-leku-z-klawiatura; do adb exec-out run-as pl.moniapka.planer cat files/ekrany/$f.png > ekrany/$f.png; done
+            adb shell am force-stop pl.moniapka.planer
+            adb logcat -c
             adb shell am start -W -n pl.moniapka.planer/.MainActivity
             sleep 5
             adb exec-out screencap -p > ekran-po-starcie.png
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | tee wznowiona.txt
             adb logcat -d AndroidRuntime:E '*:S' > crash.txt
             cat crash.txt
             if grep -q 'FATAL EXCEPTION' crash.txt; then echo 'Aplikacja się wywróciła'; exit 1; fi
+            if ! grep -q 'pl.moniapka.planer' wznowiona.txt; then echo 'Aplikacja nie jest na pierwszym planie'; exit 1; fi
+            ls ekrany/*.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -71,4 +81,6 @@ jobs:
           path: |
             app/build/reports/androidTests
             ekran-po-starcie.png
+            ekrany
             crash.txt
+            wznowiona.txt

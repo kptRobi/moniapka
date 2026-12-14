@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -222,7 +223,10 @@ private fun AddMedicationDialog(
         onDismissRequest = onDismiss,
         title = { Text("Nowy lek lub suplement") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(name, { name = it }, label = { Text("Nazwa") }, modifier = Modifier.testTag("med-name"))
                 OutlinedTextField(
                     time, { time = it }, label = { Text("Godzina (GG:MM)") },
@@ -232,14 +236,17 @@ private fun AddMedicationDialog(
                     Checkbox(supplement, { supplement = it }, Modifier.testTag("med-supplement"))
                     Text("To suplement (nie lek)")
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    DayOfWeek.entries.forEach { d ->
-                        FilterChip(
-                            selected = d in days,
-                            onClick = { days = if (d in days) days - d else days + d },
-                            label = { Text(d.getDisplayName(TextStyle.NARROW, Locale("pl"))) },
-                            modifier = Modifier.testTag("day-${d.value}"),
-                        )
+                // Dwa wiersze zamiast FlowRow: FlowRow nie działa w AlertDialog (brak pomiarów wewnętrznych).
+                DayOfWeek.entries.chunked(4).forEach { rowDays ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        rowDays.forEach { d ->
+                            FilterChip(
+                                selected = d in days,
+                                onClick = { days = if (d in days) days - d else days + d },
+                                label = { Text(d.getDisplayName(TextStyle.SHORT, Locale("pl"))) },
+                                modifier = Modifier.testTag("day-${d.value}"),
+                            )
+                        }
                     }
                 }
             }
@@ -302,7 +309,10 @@ private fun AddEventDialog(
         onDismissRequest = onDismiss,
         title = { Text("Nowe wydarzenie (dziś)") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(title, { title = it }, label = { Text("Nazwa") }, modifier = Modifier.testTag("ev-title"))
                 OutlinedTextField(start, { start = it }, label = { Text("Od (GG:MM)") }, isError = s == null, modifier = Modifier.testTag("ev-start"))
                 OutlinedTextField(end, { end = it }, label = { Text("Do (GG:MM)") }, isError = e == null || (s != null && s >= e), modifier = Modifier.testTag("ev-end"))
@@ -350,7 +360,10 @@ private fun EditEventDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (recurring) "Edytuj (dotyczy każdego tygodnia)" else "Edytuj wydarzenie") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(title, { title = it }, label = { Text("Nazwa") }, modifier = Modifier.testTag("edit-title"))
                 OutlinedTextField(start, { start = it }, label = { Text("Od (GG:MM)") }, isError = s == null, modifier = Modifier.testTag("edit-start"))
                 OutlinedTextField(end, { end = it }, label = { Text("Do (GG:MM)") }, isError = e == null || (s != null && s >= e), modifier = Modifier.testTag("edit-end"))
