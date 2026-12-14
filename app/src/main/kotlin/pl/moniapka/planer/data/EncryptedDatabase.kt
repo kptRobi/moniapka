@@ -50,10 +50,12 @@ object EncryptedDatabase {
             plain.rawExecSQL("ATTACH DATABASE '${tmp.path}' AS encrypted KEY '$passphrase'")
             // rawExecSQL idzie tym samym (głównym) połączeniem co ATTACH; rawQuery mógł trafić na inne.
             plain.rawExecSQL("SELECT sqlcipher_export('encrypted')")
-            plain.rawExecSQL("PRAGMA encrypted.user_version = $version")
-            plain.rawExecSQL("DETACH DATABASE encrypted")
+            plain.close() // zamknięcie odłącza też bazę „encrypted”
+            // user_version (wersję schematu Rooma) ustawiamy już na zaszyfrowanym pliku
+            val enc = SQLiteDatabase.openDatabase(tmp.path, passphrase, null, SQLiteDatabase.OPEN_READWRITE, null, null)
+            try { enc.version = version } finally { enc.close() }
         } finally {
-            plain.close()
+            if (plain.isOpen) plain.close()
         }
         File(file.path + "-wal").delete()
         File(file.path + "-shm").delete()
