@@ -1,6 +1,7 @@
 package pl.moniapka.planer.data
 
 import android.content.Context
+import android.database.Cursor
 import androidx.room.Room
 import java.io.File
 import net.zetetic.database.sqlcipher.SQLiteDatabase
@@ -39,27 +40,65 @@ object EncryptedDatabase {
         return String(header, Charsets.US_ASCII) == "SQLite format 3"
     }
 
+    /**
+     * Przepisuje jawną bazę do nowego, zaszyfrowanego pliku (schemat + wiersze + wersja).
+     * Robimy to zwykłymi zapytaniami zamiast ATTACH/sqlcipher_export, bo ATTACH jest per połączenie,
+     * a pula połączeń SQLCipher potrafi wykonać kolejne polecenia na innym (sprawdzone na emulatorze).
+     */
     private fun encryptInPlace(file: File, passphrase: String) {
         val tmp = File(file.path + ".enc").apply { delete() }
         val plain = SQLiteDatabase.openDatabase(file.path, "", null, SQLiteDatabase.OPEN_READWRITE, null, null)
         try {
-            // Room włącza WAL, a w WAL zapytania idą przez pulę połączeń; ATTACH działa tylko na
-            // jednym połączeniu. Wyłączamy WAL (to też scala plik -wal), by wszystko szło jednym.
             plain.disableWriteAheadLogging()
-            val version = plain.version
-            plain.rawExecSQL("ATTACH DATABASE '${tmp.path}' AS encrypted KEY '$passphrase'")
-            // rawExecSQL idzie tym samym (głównym) połączeniem co ATTACH; rawQuery mógł trafić na inne.
-            plain.rawExecSQL("SELECT sqlcipher_export('encrypted')")
-            plain.close() // zamknięcie odłącza też bazę „encrypted”
-            // user_version (wersję schematu Rooma) ustawiamy już na zaszyfrowanym pliku
-            val enc = SQLiteDatabase.openDatabase(tmp.path, passphrase, null, SQLiteDatabase.OPEN_READWRITE, null, null)
-            try { enc.version = version } finally { enc.close() }
+            val enc = SQLiteDatabase.openOrCreateDatabase(tmp.path, passphrase, null, null, null)
+            try {
+                copyAll(plain, enc)
+                enc.version = plain.version
+            } finally {
+                enc.close()
+            }
         } finally {
-            if (plain.isOpen) plain.close()
+            plain.close()
         }
         File(file.path + "-wal").delete()
         File(file.path + "-shm").delete()
         File(file.path + "-journal").delete()
         check(file.delete() && tmp.renameTo(file)) { "Nie udało się podmienić bazy na zaszyfrowaną" }
+    }
+
+    private fun copyAll(from: SQLiteDatabase, to: SQLiteDatabase) {
+        data class Obj(val type: String, val name: String, val table: String, val sql: String)
+        val objs = from.rawQuery(
+            "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'android_%'",
+            emptyArray(),
+        ).use { c ->
+            buildList { while (c.moveToNext()) add(Obj(c.getString(0), c.getString(1), c.getString(2), c.getString(3))) }
+        }
+        to.beginTransaction()
+        try {
+            objs.filter { it.type == "table" }.forEach { t ->
+                to.execSQL(t.sql)
+                from.rawQuery("SELECT * FROM \"${t.name}\"", emptyArray()).use { c ->
+                    val marks = List(c.columnCount) { "?" }.joinToString(",")
+                    val insert = to.compileStatement("INSERT INTO \"${t.name}\" VALUES ($marks)")
+                    while (c.moveToNext()) {
+                        insert.clearBindings()
+                        for (i in 0 until c.columnCount) when (c.getType(i)) {
+                            Cursor.FIELD_TYPE_NULL -> insert.bindNull(i + 1)
+                            Cursor.FIELD_TYPE_INTEGER -> insert.bindLong(i + 1, c.getLong(i))
+                            Cursor.FIELD_TYPE_FLOAT -> insert.bindDouble(i + 1, c.getDouble(i))
+                            Cursor.FIELD_TYPE_BLOB -> insert.bindBlob(i + 1, c.getBlob(i))
+                            else -> insert.bindString(i + 1, c.getString(i))
+                        }
+                        insert.executeInsert()
+                    }
+                    insert.close()
+                }
+            }
+            objs.filter { it.type != "table" }.forEach { to.execSQL(it.sql) }
+            to.setTransactionSuccessful()
+        } finally {
+            to.endTransaction()
+        }
     }
 }
