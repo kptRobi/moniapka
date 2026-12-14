@@ -22,7 +22,7 @@ class ScreenshotsTest {
         rule.waitForIdle()
         val inst = InstrumentationRegistry.getInstrumentation()
         val bmp = inst.uiAutomation.takeScreenshot()
-        val dir = File(inst.targetContext.getExternalFilesDir(null), "ekrany").apply { mkdirs() }
+        val dir = File(inst.targetContext.filesDir, "ekrany").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
