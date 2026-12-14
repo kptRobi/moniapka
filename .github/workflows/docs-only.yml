@@ -1,0 +1,26 @@
+name: Dokumenty
+
+# PR-y zmieniające wyłącznie dokumentację nie uruchamiają budowania (patrz paths-ignore w ci.yml
+# i android.yml), ale ochrona gałęzi main wymaga checków o poniższych nazwach. Ten workflow
+# zgłasza je jako zaliczone. Gdy PR zmienia też kod, prawdziwe checki z tymi samymi nazwami
+# też się uruchamiają i to one decydują (nieudany check o danej nazwie blokuje scalenie).
+on:
+  pull_request:
+    paths: ['docs/**', '**.md']
+
+jobs:
+  apk:
+    name: Budowa APK
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Zmiana tylko w dokumentacji, budowanie nie jest potrzebne."
+  ui:
+    name: Testy UI na emulatorze
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Zmiana tylko w dokumentacji, testy UI nie są potrzebne."
+  unit:
+    name: Testy jednostkowe i próg pokrycia
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Zmiana tylko w dokumentacji, testy nie są potrzebne."
