@@ -23,7 +23,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Testy i próg pokrycia (Kover)
-        run: ./gradlew test koverVerify koverHtmlReport --stacktrace
+        run: ./gradlew :engine:test :engine:koverVerify :engine:koverHtmlReport --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:
