@@ -19,7 +19,7 @@ flowchart LR
 | M2 | Silnik planowania w testach | Silnik wydzielony z widoków; testy jednostkowe, pokrycie silnika ≥ 70% z progiem w CI |
 | M3 | MVP na Androida | Kotlin + Compose: sztywne wydarzenia, cele, obowiązki, widoki Dziś/Tydzień, dane w Room; testy UI na emulatorze w CI |
 | M4 | Leki, kalendarz i warstwa LLM | Niezawodne przypomnienia o lekach (zadania alarmowe), import Kalendarza Google, pokrycie ≥ 80% |
-| M5 | Beta i publikacja | Zamknięta beta, zamknięte działania z `docs/legal/`, wpis w Google Play |
+| M5 | Beta i publikacja | Zamknięta beta (dla nowego konta osobistego: min. 12 testerów przez 14 dni), zamknięte działania z [`docs/legal/action-list.md`](legal/action-list.md), wpis w Google Play |
 
 ## Backlog (kolejność = priorytet)
 | ID | Zadanie | Kamień | Kryteria ukończenia |
@@ -39,4 +39,4 @@ flowchart LR
 | B9 | Przypomnienia o lekach | M4 | Alarm działa po restarcie telefonu i w trybie oszczędzania baterii (test ręczny na 2 urządzeniach) |
 | B10 | Import Kalendarza Google (tylko odczyt) | M4 | Wydarzenia tygodnia stają się sztywnymi elementami; obsługa braku uprawnień i braku sieci |
 | B11 | Kopia zapasowa i eksport | M4 | Eksport i import pliku daje identyczny plan |
-| B12 | Przegląd prawny i wpis w Google Play | M5 | Wszystkie punkty z `docs/legal/` zamknięte, formularz Data safety wypełniony |
+| B12 | Przegląd prawny i wpis w Google Play | M5 | Wszystkie punkty P1 z [`docs/legal/action-list.md`](legal/action-list.md) zamknięte, formularz Data safety i deklaracje Play wypełnione, polityka prywatności pod adresem URL |
