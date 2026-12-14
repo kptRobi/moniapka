@@ -63,3 +63,63 @@ class ProposalTest {
         assertEquals("Usuń cel: Włoski", describe(Change.RemoveGoal("1", "g"), state))
     }
 }
+
+class WeeklyTest {
+    private val mon = LocalDate.of(2026, 12, 14)
+    private val joga = WeeklyEvent("joga", "Joga", Category.SPORT, java.time.DayOfWeek.WEDNESDAY, hm(18), hm(19))
+    private val base = PlannerState(emptyList(), emptyList(), listOf(joga))
+
+    @Test fun wystapienieWWybranymDniuTygodnia() {
+        assertEquals(mon.plusDays(2), joga.occurrenceIn(mon).date)
+        assertEquals(mon.plusDays(2), joga.occurrenceIn(mon).date)
+        assertEquals(LocalDate.of(2026, 12, 23), joga.occurrenceIn(mon.plusDays(7)).date)
+    }
+
+    @Test fun rozwiniecieTygodniaLaczyJednorazoweICykliczne() {
+        val once = FixedEvent("w", "Wizyta", Category.WIZYTY_ZDROWOTNE, mon, hm(10), hm(11))
+        assertEquals(listOf("w", "joga"), expandWeek(mon, listOf(once), listOf(joga)).map { it.id })
+    }
+
+    @Test fun dodanieEdycjaIUsuniecieZajeciaCyklicznego() {
+        val taniec = WeeklyEvent("taniec", "Taniec", Category.SPORT, java.time.DayOfWeek.FRIDAY, hm(18), hm(19))
+        var r = applyChanges(base, listOf(Change.AddWeekly("1", taniec), Change.AddWeekly("2", taniec)))
+        assertEquals(1, r.skipped.size)
+        assertEquals(2, r.state.weekly.size)
+        r = applyChanges(r.state, listOf(
+            Change.RenameEvent("3", "joga", "  Joga wieczorna "),
+            Change.MoveEvent("4", "joga", LocalDate.of(2026, 12, 15), hm(17), hm(18)), // wtorek
+            Change.RemoveEvent("5", "taniec"),
+        ))
+        assertTrue(r.skipped.isEmpty())
+        val j = r.state.weekly.single()
+        assertEquals("Joga wieczorna", j.title)
+        assertEquals(java.time.DayOfWeek.TUESDAY, j.day)
+        assertEquals(hm(17), j.start)
+    }
+
+    @Test fun zmianaNazwyJednorazowegoIBledy() {
+        val e = FixedEvent("e", "Stara", Category.PRYWATNE, mon, hm(8), hm(9))
+        val s = PlannerState(listOf(e), emptyList())
+        assertEquals("Nowa", applyChanges(s, listOf(Change.RenameEvent("1", "e", "Nowa"))).state.events[0].title)
+        assertEquals(2, applyChanges(s, listOf(Change.RenameEvent("1", "e", " "), Change.RenameEvent("2", "x", "A"))).skipped.size)
+        assertEquals(1, applyChanges(base, listOf(Change.MoveEvent("1", "joga", mon, hm(9), hm(8)))).skipped.size)
+    }
+
+    @Test fun opisyZajecCyklicznych() {
+        assertEquals("Dodaj co tydzień: Joga, środy 18:00–19:00", describe(Change.AddWeekly("1", joga), base))
+        assertEquals("Usuń zajęcie cykliczne: Joga", describe(Change.RemoveEvent("1", "joga"), base))
+        assertTrue(describe(Change.MoveEvent("1", "joga", mon, hm(9), hm(10)), base).startsWith("Przenieś: Joga"))
+        assertEquals("Zmień nazwę na: X", describe(Change.RenameEvent("1", "joga", "X"), base))
+    }
+
+    @Test fun klasycznySolverToTenSamPlanerCoPlanner() {
+        val goals = listOf(Goal("g", "Włoski", Category.ROZWOJ, 3, 30, 15))
+        assertEquals(Planner.plan(mon, emptyList(), goals, emptyList()), ClassicSolver.plan(mon, emptyList(), goals, emptyList()))
+    }
+
+    @Test fun walidacjaZajecia() {
+        kotlin.test.assertFailsWith<IllegalArgumentException> {
+            WeeklyEvent("x", "X", Category.SPORT, java.time.DayOfWeek.MONDAY, hm(10), hm(9))
+        }
+    }
+}
