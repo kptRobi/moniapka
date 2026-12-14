@@ -11,15 +11,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pl.moniapka.engine.Medication
 import pl.moniapka.planer.data.DayData
-import pl.moniapka.planer.data.PlannerDatabase
-import pl.moniapka.planer.data.PlannerRepository
-import pl.moniapka.planer.reminders.AlarmScheduler
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.emitAll
 
 class TodayViewModel(app: Application) : AndroidViewModel(app) {
-    private val repo = PlannerRepository(PlannerDatabase.get(app).dao())
-    private val alarms = AlarmScheduler(app)
+    private val repo = AppModules.repository(app)
+    private val alarms = AppModules.reminders(app)
     val today: LocalDate = LocalDate.now()
 
     val day: StateFlow<DayData?> = flow {
@@ -40,14 +37,11 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
         repo.deleteMedication(med)
     }
 
-    /** Ręczne dodanie wydarzenia trafia do planu dopiero po zatwierdzeniu propozycji. */
-    fun proposeEvent(event: pl.moniapka.engine.FixedEvent) = viewModelScope.launch {
-        repo.submitProposal(
-            pl.moniapka.engine.Proposal(
-                "prop-" + UUID.randomUUID(), "Ręczna edycja",
-                listOf(pl.moniapka.engine.Change.AddEvent("chg-" + UUID.randomUUID(), event)),
-            ),
-        )
+    /** Ręczne zmiany (dodanie, edycja, usunięcie) trafiają do planu dopiero po zatwierdzeniu propozycji. */
+    fun propose(changes: List<pl.moniapka.engine.Change>) = viewModelScope.launch {
+        if (changes.isNotEmpty()) {
+            repo.submitProposal(pl.moniapka.engine.Proposal("prop-" + UUID.randomUUID(), "Ręczna edycja", changes))
+        }
     }
 
     fun approve(proposalId: String, accepted: Set<String>) = viewModelScope.launch {

@@ -6,8 +6,7 @@ import android.content.Intent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import pl.moniapka.planer.data.PlannerDatabase
-import pl.moniapka.planer.data.PlannerRepository
+import pl.moniapka.planer.AppModules
 
 /** Alarmy znikają po restarcie telefonu (i zmianie strefy czasowej), więc planujemy je od nowa. */
 class BootReceiver : BroadcastReceiver() {
@@ -24,8 +23,8 @@ class BootReceiver : BroadcastReceiver() {
 
     companion object {
         suspend fun rescheduleAll(context: Context) {
-            val repo = PlannerRepository(PlannerDatabase.get(context).dao())
-            AlarmScheduler(context).rescheduleAll(repo.allMedications())
+            val repo = AppModules.repository(context)
+            AppModules.reminders(context).rescheduleAll(repo.allMedications())
         }
     }
 }

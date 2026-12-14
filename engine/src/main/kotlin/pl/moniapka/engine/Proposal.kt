@@ -1,5 +1,6 @@
 package pl.moniapka.engine
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /** Jedna zmiana w planie, którą użytkownik może zaakceptować albo odrzucić osobno. */
@@ -15,6 +16,10 @@ sealed interface Change {
         val end: Minute,
     ) : Change
     data class RemoveEvent(override val id: String, val eventId: String) : Change
+    /** Zmiana nazwy wydarzenia jednorazowego albo cyklicznego (po id). */
+    data class RenameEvent(override val id: String, val eventId: String, val title: String) : Change
+    /** Zajęcie powtarzane co tydzień w ten sam dzień i o tej samej porze (np. joga w poniedziałki). */
+    data class AddWeekly(override val id: String, val event: WeeklyEvent) : Change
     data class AddGoal(override val id: String, val goal: Goal) : Change
     data class RemoveGoal(override val id: String, val goalId: String) : Change
 }
@@ -33,6 +38,7 @@ data class Proposal(
 data class PlannerState(
     val events: List<FixedEvent>,
     val goals: List<Goal>,
+    val weekly: List<WeeklyEvent> = emptyList(),
 )
 
 data class ApplyResult(val state: PlannerState, val skipped: List<Pair<Change, String>>)
@@ -44,6 +50,7 @@ data class ApplyResult(val state: PlannerState, val skipped: List<Pair<Change, S
 fun applyChanges(state: PlannerState, changes: List<Change>): ApplyResult {
     var events = state.events
     var goals = state.goals
+    var weekly = state.weekly
     val skipped = mutableListOf<Pair<Change, String>>()
     for (c in changes) {
         when (c) {
@@ -52,13 +59,28 @@ fun applyChanges(state: PlannerState, changes: List<Change>): ApplyResult {
                 else events = events + c.event
             is Change.MoveEvent -> {
                 val e = events.find { it.id == c.eventId }
-                if (e == null) skipped += c to "Nie ma takiego wydarzenia"
+                val w = weekly.find { it.id == c.eventId }
+                if (e == null && w == null) skipped += c to "Nie ma takiego wydarzenia"
                 else if (c.start !in 0 until c.end || c.end > 24 * 60) skipped += c to "Nieprawidłowa godzina"
-                else events = events.map { if (it.id == e.id) e.copy(date = c.date, start = c.start, end = c.end) else it }
+                else if (e != null) events = events.map { if (it.id == e.id) e.copy(date = c.date, start = c.start, end = c.end) else it }
+                else weekly = weekly.map { if (it.id == c.eventId) w!!.copy(day = c.date.dayOfWeek, start = c.start, end = c.end) else it }
             }
-            is Change.RemoveEvent ->
-                if (events.none { it.id == c.eventId }) skipped += c to "Nie ma takiego wydarzenia"
-                else events = events.filterNot { it.id == c.eventId }
+            is Change.RenameEvent -> when {
+                c.title.isBlank() -> skipped += c to "Pusta nazwa"
+                events.any { it.id == c.eventId } ->
+                    events = events.map { if (it.id == c.eventId) it.copy(title = c.title.trim()) else it }
+                weekly.any { it.id == c.eventId } ->
+                    weekly = weekly.map { if (it.id == c.eventId) it.copy(title = c.title.trim()) else it }
+                else -> skipped += c to "Nie ma takiego wydarzenia"
+            }
+            is Change.RemoveEvent -> when {
+                events.any { it.id == c.eventId } -> events = events.filterNot { it.id == c.eventId }
+                weekly.any { it.id == c.eventId } -> weekly = weekly.filterNot { it.id == c.eventId }
+                else -> skipped += c to "Nie ma takiego wydarzenia"
+            }
+            is Change.AddWeekly ->
+                if (weekly.any { it.id == c.event.id }) skipped += c to "Zajęcie już istnieje"
+                else weekly = weekly + c.event
             is Change.AddGoal ->
                 if (goals.any { it.id == c.goal.id }) skipped += c to "Cel już istnieje"
                 else goals = goals + c.goal
@@ -67,7 +89,7 @@ fun applyChanges(state: PlannerState, changes: List<Change>): ApplyResult {
                 else goals = goals.filterNot { it.id == c.goalId }
         }
     }
-    return ApplyResult(PlannerState(events, goals), skipped)
+    return ApplyResult(PlannerState(events, goals, weekly), skipped)
 }
 
 /** Pary wydarzeń, które nakładają się w czasie tego samego dnia (ostrzeżenie przed zatwierdzeniem). */
@@ -80,10 +102,27 @@ fun overlaps(events: List<FixedEvent>): List<Pair<FixedEvent, FixedEvent>> =
 fun describe(change: Change, state: PlannerState): String = when (change) {
     is Change.AddEvent -> "Dodaj: ${change.event.title}, ${change.event.date} ${formatMinute(change.event.start)}–${formatMinute(change.event.end)}"
     is Change.MoveEvent -> {
-        val title = state.events.find { it.id == change.eventId }?.title ?: "?"
+        val title = state.events.find { it.id == change.eventId }?.title
+            ?: state.weekly.find { it.id == change.eventId }?.title ?: "?"
         "Przenieś: $title na ${change.date} ${formatMinute(change.start)}–${formatMinute(change.end)}"
     }
-    is Change.RemoveEvent -> "Usuń: ${state.events.find { it.id == change.eventId }?.title ?: "?"}"
+    is Change.RemoveEvent -> {
+        val w = state.weekly.find { it.id == change.eventId }
+        if (w != null) "Usuń zajęcie cykliczne: ${w.title}"
+        else "Usuń: ${state.events.find { it.id == change.eventId }?.title ?: "?"}"
+    }
+    is Change.RenameEvent -> "Zmień nazwę na: ${change.title}"
+    is Change.AddWeekly -> "Dodaj co tydzień: ${change.event.title}, ${dayName(change.event.day)} ${formatMinute(change.event.start)}–${formatMinute(change.event.end)}"
     is Change.AddGoal -> "Nowy cel: ${change.goal.title}, ${change.goal.sessionsPerWeek}× w tygodniu"
     is Change.RemoveGoal -> "Usuń cel: ${state.goals.find { it.id == change.goalId }?.title ?: "?"}"
+}
+
+private fun dayName(d: DayOfWeek): String = when (d) {
+    DayOfWeek.MONDAY -> "poniedziałki"
+    DayOfWeek.TUESDAY -> "wtorki"
+    DayOfWeek.WEDNESDAY -> "środy"
+    DayOfWeek.THURSDAY -> "czwartki"
+    DayOfWeek.FRIDAY -> "piątki"
+    DayOfWeek.SATURDAY -> "soboty"
+    DayOfWeek.SUNDAY -> "niedziele"
 }
