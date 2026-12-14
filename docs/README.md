@@ -4,6 +4,7 @@
 
 - **Stack dziś:** aplikacja webowa w jednym pliku HTML/JS (bez frameworka), zapis lokalny + synchronizacja przez konto Claude, import z Kalendarza Google.
 - **Decyzja:** natywna aplikacja Android (Kotlin), prototyp web to tylko makieta ([ADR-0001](adr/0001-platforma.md)). Docelowo Google Play.
+- **Zasady architektury:** LLM tylko tłumaczy życzenia na reguły, a plan zawsze układa solver na telefonie ([ADR-0003](adr/0003-algorytm-planowania.md)); każda zmiana planu wymaga zatwierdzenia; integracje to wymienne moduły ([ADR-0008](adr/0008-architektura-modulowa.md)); przypomnienia o lekach według [ADR-0007](adr/0007-przypomnienia.md).
 - **Repozytorium:** może być prywatne. Pliki w `docs/` nie wymagają publicznego repo. Przy prywatnym repo minuty GitHub Actions są limitowane planem (testy na emulatorze zużywają ich dużo), w publicznym są bezpłatne. Aktualny limit sprawdź w cenniku GitHub.
 - **Gdzie publikujemy dziś (prototyp):** jako strona (artefakt) pod linkiem claude.ai, otwierana na Androidzie w przeglądarce. Wersja natywna (Kotlin) to decyzja otwarta, patrz [ADR-0001](adr/0001-platforma.md).
 - **Status:** prototyp. Kod jest napisany, ale **nie był jeszcze uruchomiony ani przetestowany** i nie jest opublikowany.
@@ -19,7 +20,7 @@
 | [risks.md](risks.md) | Rejestr ryzyk (skala 1–25) |
 | [features.md](features.md) | Funkcje: MoSCoW + RICE |
 | [user-guide-llm.md](user-guide-llm.md) | Instrukcja dla użytkownika: klucz Gemini i prywatność |
-| `legal/` | (osobny wątek) przegląd prawny, jeszcze nie powstał |
+| [legal/](legal/README.md) | Przegląd prawny (regulaminy API, RODO, prawo autorskie, Google Play) i lista działań przed publikacją |
 
 ## Słowniczek pojęć
 - **C4** – sposób rysowania architektury na czterech poziomach „przybliżenia”: Context (system i jego otoczenie), Containers (osobne uruchamiane części), Components (klocki wewnątrz części), Code (kod; pomijamy).

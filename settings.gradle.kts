@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "moniapka"
 include(":engine")
+include(":app")
