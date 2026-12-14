@@ -31,11 +31,11 @@ Podpięcie konta Google przez OAuth zamiast klucza jest możliwe, ale trudniejsz
 ## RODO i prywatność
 - Do LLM wysyłamy wyłącznie **zanonimizowane dane**: wolne sloty (np. „pn 17:00–20:00”) i cele („cel A, 3×, 20–45 min”), **bez nazw leków, specjalistów i wizyt**. Nazwy pozostają na telefonie i są podstawiane z powrotem po otrzymaniu odpowiedzi.
 - Warstwa LLM jest **domyślnie wyłączona** i włącza się po jawnej zgodzie z opisem, co jest wysyłane.
-- Uwaga: darmowy poziom (free tier) Gemini API może pozwalać Google na użycie danych do ulepszania usług. Użytkownik musi o tym wiedzieć, a w opisie wskazujemy płatny poziom jako opcję bardziej prywatną.
+- Uwaga: darmowy poziom (free tier) Gemini API może pozwalać Google na użycie danych do ulepszania usług. Użytkownik musi o tym wiedzieć, a w tekście dla użytkownika zachowujemy spokojny ton: ścieżka domyślna jest darmowa, płatny model to wzmianka dla zaawansowanych (decyzja użytkownika, 2026-12-14).
 - Anonimizacja przed zapisem lokalnym nie jest potrzebna, bo dane zostają na telefonie; anonimizujemy dopiero na wyjściu, przed wysłaniem. Ścieżka Gemini Nano nie wysyła nic poza telefon, więc może dostać pełniejsze dane (do potwierdzenia w przeglądzie prawnym).
 
 ## Warunki z przeglądu prawnego (2026-12-13)
-1. **Regulamin Gemini API** ([szczegóły](../legal/data-sources-and-apis.md)): tylko 18+; zakaz porad medycznych; w UE/EOG/UK/Szwajcarii dla klientów API udostępnianych użytkownikom dozwolone są wyłącznie usługi płatne. Darmowy klucz nie może być przedstawiany jako „bezpieczny”. W instrukcji zalecamy klucz z rozliczeniem. Zgodność BYOK z regulaminem w UE: **[DO KONSULTACJI]**.
+1. **Regulamin Gemini API** ([szczegóły](../legal/data-sources-and-apis.md)): tylko 18+; zakaz porad medycznych; w UE/EOG/UK/Szwajcarii dla klientów API udostępnianych użytkownikom dozwolone są wyłącznie usługi płatne. Domyślna ścieżka dla użytkownika pozostaje darmowa, bez zachęty do płatnego rozliczenia (decyzja użytkownika, 2026-12-14); dla użytku własnego i znajomych to nie blokuje. Zgodność darmowego klucza BYOK z regulaminem w UE przed publiczną publikacją: **[DO KONSULTACJI]**, szczegóły w dokumentach prawnych.
 2. **LLM nie dotyka leków i suplementów.** Godziny przyjmowania ustala użytkownik i silnik, nigdy model. Wysyłamy tylko wolne sloty i cele (zanonimizowane), bez nazw leków, wizyt i tytułów; automatyczny test sprawdza ładunek.
 3. **Zgoda wyraźna** (art. 9 ust. 2 lit. a RODO), osobna, wycofywalna; warstwa domyślnie wyłączona; potwierdzenie wieku 18+.
 4. **Gemini Nano** dostaje tę samą zanonimizowaną postać (spójna zgoda), a przed wydaniem sprawdzamy, czy użyte API nie jest w wersji „preview” (regulamin ML Kit GenAI zabrania takich funkcji w produkcji).

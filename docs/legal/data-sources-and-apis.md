@@ -8,14 +8,14 @@ Stan na 2026-12-13. Nie jest to porada prawna. Streszczenia z publicznych stron 
 | Temat | Co mówi regulamin | Skutek dla Planera |
 |---|---|---|
 | Usługi bezpłatne (Unpaid) | Google używa przesłanych treści i odpowiedzi do ulepszania produktów i uczenia maszynowego; ludzie mogą je czytać (po odłączeniu od konta). Strona ostrzega: „nie przesyłaj danych wrażliwych, poufnych ani osobowych” | Darmowy klucz tylko dla danych zanonimizowanych; w UI jasne ostrzeżenie |
-| Usługi płatne (Paid) | Prompty i odpowiedzi nie służą do ulepszania produktów; krótkie logowanie wyłącznie do wykrywania nadużyć i wymogów prawnych | Zalecany klucz z rozliczeniem |
+| Usługi płatne (Paid) | Prompty i odpowiedzi nie służą do ulepszania produktów; krótkie logowanie wyłącznie do wykrywania nadużyć i wymogów prawnych | Płatny klucz tylko jako wzmianka dla zaawansowanych (decyzja Roberta); nie zachęcamy i nie straszymy kosztami |
 | EOG, Szwajcaria, UK | Przy udostępnianiu klientów API użytkownikom wolno używać wyłącznie usług płatnych; zasady danych płatnych dotyczą tam wszystkich usług, także darmowych | Dla PL wymaga wyjaśnienia, czy BYOK to „udostępnianie klienta API użytkownikom” **[DO KONSULTACJI]** |
 | Wiek | Tylko 18+; klient API nie może być skierowany do osób poniżej 18 lat ani prawdopodobnie przez nie używany | Docelowa grupa 18+, ekran potwierdzenia wieku przy włączaniu AI |
 | Medycyna | Zakaz użycia w praktyce klinicznej, do porad medycznych i w sposób wymagający zgody regulatora wyrobów medycznych | LLM nie może sugerować leków ani dawek (C1 z listy działań) |
 | Cel użycia | „Cele zawodowe lub biznesowe, nie konsumenckie” | Niejasne dla aplikacji konsumenckiej z własnym kluczem **[DO KONSULTACJI]** |
 | Inne | Zakaz omijania zabezpieczeń, budowania konkurencyjnych modeli, reverse engineeringu; zgodność z Prohibited Use Policy | Brak kolizji |
 
-**Wniosek.** Zasady danych zgadzają się z kierunkiem ADR-0003 (anonimizacja, zgoda, domyślnie wyłączone), ale **darmowy poziom nie może być przedstawiany jako „bezpieczny wybór”**. Sama anonimizacja jest tu najważniejszą barierą.
+**Wniosek.** Zasady danych zgadzają się z kierunkiem ADR-0003 (anonimizacja, zgoda, domyślnie wyłączone), ale darmowy poziom wiąże się z użyciem danych do ulepszania produktów Google (poza EOG), więc **sama anonimizacja jest tu najważniejszą barierą**. Tekst dla użytkownika zostaje spokojny (domyślnie darmowo, bez nacisku na płatności), a zastrzeżenia prawne zostają w tym katalogu. Dla użytku własnego i znajomych niepewność co do EOG nie blokuje; przed publiczną publikacją **[DO KONSULTACJI]**.
 
 ## 2. Gemini Nano / ML Kit GenAI (ścieżka 2)
 Źródło: [ML Kit GenAI API Additional Terms](https://developers.google.com/ml-kit/genai-terms).
