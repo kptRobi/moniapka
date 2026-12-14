@@ -46,3 +46,5 @@ flowchart LR
 
 ## Przegląd rynku
 Na początku każdego kamienia milowego: czy pojawiło się gotowe narzędzie lub zmiana zasad (Google, dostawcy LLM), które zastępują któryś moduł ([ADR-0008](adr/0008-architektura-modulowa.md), R26). Wynik: zostaw, wymień adapter albo usuń.
+
+<!-- próba ochrony main: zmiana tylko w dokumentacji -->
