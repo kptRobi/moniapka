@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -64,7 +66,7 @@ class MainActivity : ComponentActivity() {
                 val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
                 val data = day
                 if (data != null) {
-                    TodayScreen(
+                    AppScreen(
                         data = data,
                         exactAlarmsAllowed = vm.canScheduleExact(),
                         onDone = vm::setDone,
@@ -87,6 +89,106 @@ class MainActivity : ComponentActivity() {
                         today = vm.today,
                     )
                 }
+            }
+        }
+    }
+}
+
+/** Dwie zakładki: Dziś i Tydzień. */
+@Composable
+fun AppScreen(
+    data: DayData,
+    today: java.time.LocalDate,
+    exactAlarmsAllowed: Boolean = true,
+    onDone: (String, Boolean) -> Unit = { _, _ -> },
+    onSaveMedication: (Medication) -> Unit = {},
+    onDeleteMedication: (Medication) -> Unit = {},
+    newMedicationId: () -> String = { java.util.UUID.randomUUID().toString() },
+    onAllowExactAlarms: () -> Unit = {},
+    onPropose: (List<pl.moniapka.engine.Change>) -> Unit = {},
+    onApprove: (String, Set<String>) -> Unit = { _, _ -> },
+    onReject: (String) -> Unit = {},
+) {
+    var tab by remember { mutableStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        androidx.compose.material3.TabRow(tab) {
+            androidx.compose.material3.Tab(tab == 0, { tab = 0 }, Modifier.testTag("tab-today")) { Text("Dziś", Modifier.padding(12.dp)) }
+            androidx.compose.material3.Tab(tab == 1, { tab = 1 }, Modifier.testTag("tab-week")) { Text("Tydzień", Modifier.padding(12.dp)) }
+        }
+        Box(Modifier.weight(1f)) {
+            if (tab == 0) {
+                TodayScreen(
+                    data, today, exactAlarmsAllowed, onDone, onSaveMedication, onDeleteMedication,
+                    newMedicationId, onAllowExactAlarms, onPropose, onApprove, onReject,
+                )
+            } else {
+                WeekScreen(data, today, onPropose, newMedicationId)
+            }
+        }
+    }
+}
+
+@Composable
+fun WeekScreen(
+    data: DayData,
+    today: java.time.LocalDate,
+    onPropose: (List<pl.moniapka.engine.Change>) -> Unit = {},
+    newId: () -> String = { java.util.UUID.randomUUID().toString() },
+) {
+    var wizard by remember { mutableStateOf(false) }
+    val days = remember(data) { (0L..6L).map { data.plan.weekStart.plusDays(it) } }
+    LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { Button({ wizard = true }, Modifier.testTag("plan-week")) { Text("Zaplanuj tydzień") } }
+        items(days, key = { it.toString() }) { d ->
+            val rows = data.plan.forDay(d)
+            Column(Modifier.testTag("week-day-$d")) {
+                val name = d.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("pl"))
+                Text(
+                    "${name.replaceFirstChar { it.uppercase() }} ${d.dayOfMonth}.${d.monthValue}" + if (d == today) " (dziś)" else "",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (rows.isEmpty()) Text("Wolny dzień")
+                rows.forEach { Text("${formatMinute(it.start)}–${formatMinute(it.end)}  ${it.title}") }
+            }
+        }
+    }
+    if (wizard) {
+        var shopping by remember { mutableStateOf(setOf<java.time.DayOfWeek>()) }
+        var cooking by remember { mutableStateOf(setOf<java.time.DayOfWeek>()) }
+        AlertDialog(
+            onDismissRequest = { wizard = false },
+            title = { Text("Zaplanuj tydzień") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Dni zakupów")
+                    DayChips("shop", shopping) { shopping = it }
+                    Text("Dni gotowania")
+                    DayChips("cook", cooking) { cooking = it }
+                    Text("Resztę (cele, sprzątanie) ułoży planer. Dostaniesz propozycję do zatwierdzenia.")
+                }
+            },
+            confirmButton = {
+                TextButton({
+                    val changes = pl.moniapka.engine.weekWizardChanges(data.plan.weekStart, shopping, cooking, newId)
+                    if (changes.isNotEmpty()) onPropose(changes)
+                    wizard = false
+                }, Modifier.testTag("wizard-save")) { Text("Zaproponuj") }
+            },
+            dismissButton = { TextButton({ wizard = false }) { Text("Anuluj") } },
+        )
+    }
+}
+
+@Composable
+private fun DayChips(prefix: String, selected: Set<java.time.DayOfWeek>, onChange: (Set<java.time.DayOfWeek>) -> Unit) {
+    java.time.DayOfWeek.entries.chunked(4).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { d ->
+                FilterChip(
+                    d in selected, { onChange(if (d in selected) selected - d else selected + d) },
+                    { Text(d.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale("pl"))) },
+                    Modifier.testTag("$prefix-${d.value}"),
+                )
             }
         }
     }

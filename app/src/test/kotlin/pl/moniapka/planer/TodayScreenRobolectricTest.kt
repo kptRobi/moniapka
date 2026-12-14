@@ -33,6 +33,26 @@ class TodayScreenRobolectricTest {
         rule.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(androidx.compose.ui.test.hasTestTag(tag))
     }
 
+    @Test fun zakladkaTydzienPokazujeDniIKreatorProponujeZakupyIGotowanie() {
+        var proposed: List<pl.moniapka.engine.Change> = emptyList()
+        rule.setContent { AppScreen(data(), today, onPropose = { proposed = it }) }
+        rule.onNodeWithTag("tab-week").performClick()
+        rule.onNodeWithTag("week-day-${data().plan.weekStart}").assertExists()
+        rule.onNodeWithTag("plan-week").performClick()
+        rule.onNodeWithTag("shop-3").performClick()
+        rule.onNodeWithTag("cook-5").performClick()
+        rule.onNodeWithTag("wizard-save").performClick()
+        assertEquals(listOf("Zakupy", "Gotowanie"), proposed.map { (it as pl.moniapka.engine.Change.AddEvent).event.title })
+    }
+
+    @Test fun kreatorBezWyboruNicNieProponuje() {
+        var called = false
+        rule.setContent { WeekScreen(data(), today, onPropose = { called = true }) }
+        rule.onNodeWithTag("plan-week").performClick()
+        rule.onNodeWithTag("wizard-save").performClick()
+        assertEquals(false, called)
+    }
+
     @Test fun parsowanieGodziny() {
         assertEquals(8 * 60 + 30, parseTime("8:30"))
         assertEquals(0, parseTime("00:00"))
