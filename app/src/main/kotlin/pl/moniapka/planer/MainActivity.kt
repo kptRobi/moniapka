@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -222,7 +223,10 @@ private fun AddMedicationDialog(
         onDismissRequest = onDismiss,
         title = { Text("Nowy lek lub suplement") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(name, { name = it }, label = { Text("Nazwa") }, modifier = Modifier.testTag("med-name"))
                 OutlinedTextField(
                     time, { time = it }, label = { Text("Godzina (GG:MM)") },
@@ -305,7 +309,10 @@ private fun AddEventDialog(
         onDismissRequest = onDismiss,
         title = { Text("Nowe wydarzenie (dziś)") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(title, { title = it }, label = { Text("Nazwa") }, modifier = Modifier.testTag("ev-title"))
                 OutlinedTextField(start, { start = it }, label = { Text("Od (GG:MM)") }, isError = s == null, modifier = Modifier.testTag("ev-start"))
                 OutlinedTextField(end, { end = it }, label = { Text("Do (GG:MM)") }, isError = e == null || (s != null && s >= e), modifier = Modifier.testTag("ev-end"))
@@ -353,7 +360,10 @@ private fun EditEventDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (recurring) "Edytuj (dotyczy każdego tygodnia)" else "Edytuj wydarzenie") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(title, { title = it }, label = { Text("Nazwa") }, modifier = Modifier.testTag("edit-title"))
                 OutlinedTextField(start, { start = it }, label = { Text("Od (GG:MM)") }, isError = s == null, modifier = Modifier.testTag("edit-start"))
                 OutlinedTextField(end, { end = it }, label = { Text("Do (GG:MM)") }, isError = e == null || (s != null && s >= e), modifier = Modifier.testTag("edit-end"))
