@@ -13,6 +13,7 @@ import pl.moniapka.planer.data.PlannerDatabase
 
 /** Dane użytkownika muszą przetrwać aktualizację aplikacji: baza v1 (jak z PR #5) otwiera się w v3. */
 @RunWith(RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [34])
 class MigrationTest {
     @Test fun bazaV1ZachowujeLekiPoMigracjiDoV3() = runBlocking {
         val ctx = ApplicationProvider.getApplicationContext<Context>()

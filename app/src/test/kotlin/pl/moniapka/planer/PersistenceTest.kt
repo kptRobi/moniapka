@@ -25,6 +25,7 @@ import pl.moniapka.planer.data.daysToMask
 import pl.moniapka.planer.data.toEntity
 
 @RunWith(RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [34])
 class PersistenceTest {
     private lateinit var db: PlannerDatabase
     private lateinit var repo: PlannerRepository

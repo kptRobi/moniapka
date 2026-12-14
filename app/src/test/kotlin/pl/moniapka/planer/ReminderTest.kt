@@ -35,6 +35,15 @@ class ReminderTest {
     private val monday8 = LocalDateTime.of(2026, 12, 14, 7, 0)
     private val med = Medication("m1", "Lek", Category.LEKI, hm(8), setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY))
 
+    @org.junit.Before fun inMemoryDb() {
+        AppModules.resetDatabaseForTests()
+        AppModules.databaseFactory = {
+            androidx.room.Room.inMemoryDatabaseBuilder(it, PlannerDatabase::class.java).allowMainThreadQueries().build()
+        }
+    }
+
+    @org.junit.After fun closeDb() = AppModules.resetDatabaseForTests()
+
     private fun millis(t: LocalDateTime) = t.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     @Test fun planujeAlarmNaNajblizszaDawke() {
@@ -87,7 +96,7 @@ class ReminderTest {
     }
 
     @Test fun poRestarcieAlarmyWracaja() = runBlocking {
-        val repo = PlannerRepository(PlannerDatabase.get(ctx).dao())
+        val repo = AppModules.repository(ctx)
         repo.saveMedication(med)
         BootReceiver.rescheduleAll(ctx)
         assertNotNull(shadowOf(alarmManager).nextScheduledAlarm)
