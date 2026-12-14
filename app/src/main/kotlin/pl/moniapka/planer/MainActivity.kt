@@ -108,6 +108,7 @@ fun TodayScreen(
     onPropose: (List<pl.moniapka.engine.Change>) -> Unit = {},
     onApprove: (String, Set<String>) -> Unit = { _, _ -> },
     onReject: (String) -> Unit = {},
+    translator: pl.moniapka.engine.TextTranslator = remember { pl.moniapka.engine.RuleTranslator() },
 ) {
     val items = remember(data, today) { data.plan.forDay(today) }
     val meds = remember(data, today) { medicationsFor(today, data.medications) }
@@ -122,6 +123,24 @@ fun TodayScreen(
                     Text("Przypomnienia o lekach mogą się spóźniać: brak zgody na dokładne alarmy.")
                     TextButton(onAllowExactAlarms) { Text("Zezwól w ustawieniach") }
                 }
+            }
+        }
+        item {
+            var text by remember { mutableStateOf("") }
+            var problem by remember { mutableStateOf<String?>(null) }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                OutlinedTextField(
+                    text, { text = it; problem = null }, Modifier.fillMaxWidth().testTag("nl-input"),
+                    label = { Text("Napisz, co dodać (np. jutro o 15 wizyta u dentysty)") },
+                    isError = problem != null, supportingText = { problem?.let { Text(it, Modifier.testTag("nl-problem")) } },
+                )
+                Button(
+                    {
+                        val r = translator.translate(text, today) { java.util.UUID.randomUUID().toString() }
+                        if (r.changes.isEmpty()) problem = r.problem else { onPropose(r.changes); text = "" }
+                    },
+                    Modifier.testTag("nl-send"),
+                ) { Text("Zaproponuj zmiany") }
             }
         }
         items(data.proposals, key = { it.id }) { p ->

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import java.time.LocalDate
@@ -26,6 +27,11 @@ class TodayScreenRobolectricTest {
     @get:Rule val rule = createComposeRule()
     private val today = LocalDate.of(2026, 12, 16)
     private fun data(meds: List<Medication> = emptyList()) = DayData(SampleData.plan(today), meds, emptySet())
+
+    /** Lista jest leniwa, a nad planem doszło pole tekstowe: przewijamy do wiersza przed użyciem. */
+    private fun scrollTo(tag: String) {
+        rule.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(androidx.compose.ui.test.hasTestTag(tag))
+    }
 
     @Test fun parsowanieGodziny() {
         assertEquals(8 * 60 + 30, parseTime("8:30"))
@@ -49,6 +55,25 @@ class TodayScreenRobolectricTest {
         assertEquals(21 * 60 + 15, m.time)
         assertEquals(Category.SUPLEMENTY, m.category)
         assertEquals(7, m.days.size)
+    }
+
+    @Test fun tekstWPoluTworzyPropozycjeAleNiePlan() {
+        var proposed: List<pl.moniapka.engine.Change> = emptyList()
+        rule.setContent { TodayScreen(data(), today, onPropose = { proposed = it }) }
+        rule.onNodeWithTag("nl-input").performTextInput("jutro o 15 wizyta u dentysty")
+        rule.onNodeWithTag("nl-send").performClick()
+        val e = (proposed.single() as pl.moniapka.engine.Change.AddEvent).event
+        assertEquals("Wizyta u dentysty", e.title)
+        assertEquals(today.plusDays(1), e.date)
+    }
+
+    @Test fun niezrozumialyTekstPokazujeProblemIniczegoNieProponuje() {
+        var called = false
+        rule.setContent { TodayScreen(data(), today, onPropose = { called = true }) }
+        rule.onNodeWithTag("nl-input").performTextInput("jutro wizyta")
+        rule.onNodeWithTag("nl-send").performClick()
+        rule.onNodeWithTag("nl-problem", useUnmergedTree = true).assertExists()
+        assertEquals(false, called)
     }
 
     @Test fun blednaGodzinaBlokujeZapis() {
@@ -134,7 +159,7 @@ class TodayScreenRobolectricTest {
     @Test fun edycjaNazwyICzasuTworzyDwieZmiany() {
         var proposed: List<pl.moniapka.engine.Change>? = null
         rule.setContent { TodayScreen(data(), today, onPropose = { proposed = it }) }
-        rule.onNodeWithTag("edit-praca-3").performClick() // środa w danych startowych
+        scrollTo("edit-praca-3"); rule.onNodeWithTag("edit-praca-3").performClick() // środa w danych startowych
         rule.onNodeWithTag("edit-title").performTextReplacement("Praca zdalna")
         rule.onNodeWithTag("edit-start").performTextReplacement("10:00")
         rule.onNodeWithTag("edit-save").assertIsEnabled().performClick()
@@ -149,7 +174,7 @@ class TodayScreenRobolectricTest {
     @Test fun edycjaBezZmianNicNieProponuje() {
         var proposed: List<pl.moniapka.engine.Change>? = null
         rule.setContent { TodayScreen(data(), today, onPropose = { proposed = it }) }
-        rule.onNodeWithTag("edit-praca-3").performClick()
+        scrollTo("edit-praca-3"); rule.onNodeWithTag("edit-praca-3").performClick()
         rule.onNodeWithTag("edit-save").performClick()
         assertEquals(emptyList<pl.moniapka.engine.Change>(), proposed)
     }
@@ -157,14 +182,14 @@ class TodayScreenRobolectricTest {
     @Test fun usuniecieWydarzeniaProponujeUsuniecie() {
         var proposed: List<pl.moniapka.engine.Change>? = null
         rule.setContent { TodayScreen(data(), today, onPropose = { proposed = it }) }
-        rule.onNodeWithTag("edit-praca-3").performClick()
+        scrollTo("edit-praca-3"); rule.onNodeWithTag("edit-praca-3").performClick()
         rule.onNodeWithTag("edit-delete").performClick()
         assertEquals("praca-3", (proposed!!.single() as pl.moniapka.engine.Change.RemoveEvent).eventId)
     }
 
     @Test fun bledneCzasyBlokujaZapisEdycji() {
         rule.setContent { TodayScreen(data(), today) }
-        rule.onNodeWithTag("edit-praca-3").performClick()
+        scrollTo("edit-praca-3"); rule.onNodeWithTag("edit-praca-3").performClick()
         rule.onNodeWithTag("edit-end").performTextReplacement("08:00")
         rule.onNodeWithTag("edit-save").assertIsNotEnabled()
     }
@@ -173,6 +198,6 @@ class TodayScreenRobolectricTest {
         val d = SampleData.inputs(today).let { DayData(SampleData.plan(today), it.medications, emptySet(),
             state = pl.moniapka.engine.PlannerState(emptyList(), emptyList(), it.weekly)) }
         rule.setContent { TodayScreen(d, today) }
-        rule.onNodeWithText("Praca ⟳", substring = true).assertExists()
+        scrollTo("edit-praca-3"); rule.onNodeWithText("Praca ⟳", substring = true).assertExists()
     }
 }
