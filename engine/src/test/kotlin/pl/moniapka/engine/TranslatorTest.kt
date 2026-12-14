@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 class TranslatorTest {
     private val today = LocalDate.of(2026, 12, 14) // poniedziałek
     private var n = 0
-    private fun t(s: String) = RuleTranslator().translate(s, today) { "id${n++}" }
+    private fun t(s: String) = RuleTranslator().translate(s, today, Redactor()) { "id${n++}" }
 
     @Test fun jutroZGodzina() {
         val e = (t("jutro o 15 wizyta u dentysty").changes.single() as Change.AddEvent).event

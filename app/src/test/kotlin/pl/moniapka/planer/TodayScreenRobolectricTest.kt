@@ -3,6 +3,7 @@ package pl.moniapka.planer
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -53,6 +54,26 @@ class TodayScreenRobolectricTest {
         assertEquals(false, called)
     }
 
+    @Test fun kluczGeminiWymagaZgodyIMoznaGoUsunac() {
+        var saved: String? = "nic"
+        var enabled = false
+        rule.setContent { TodayScreen(data(), today, aiEnabled = enabled, onSaveAiKey = { saved = it }) }
+        rule.onNodeWithTag("ai-settings").performClick()
+        rule.onNodeWithTag("ai-key").performTextInput("AIza-test")
+        rule.onNodeWithTag("ai-save").assertIsNotEnabled() // bez zgody
+        rule.onNodeWithTag("ai-consent").performClick()
+        rule.onNodeWithTag("ai-save").assertIsEnabled().performClick()
+        assertEquals("AIza-test", saved)
+    }
+
+    @Test fun wylaczenieAiUsuwaKlucz() {
+        var saved: String? = "x"
+        rule.setContent { TodayScreen(data(), today, aiEnabled = true, onSaveAiKey = { saved = it }) }
+        rule.onNodeWithTag("ai-settings").performClick()
+        rule.onNodeWithTag("ai-off").performClick()
+        assertNull(saved)
+    }
+
     @Test fun parsowanieGodziny() {
         assertEquals(8 * 60 + 30, parseTime("8:30"))
         assertEquals(0, parseTime("00:00"))
@@ -82,6 +103,7 @@ class TodayScreenRobolectricTest {
         rule.setContent { TodayScreen(data(), today, onPropose = { proposed = it }) }
         rule.onNodeWithTag("nl-input").performTextInput("jutro o 15 wizyta u dentysty")
         rule.onNodeWithTag("nl-send").performClick()
+        rule.waitUntil(5_000) { proposed.isNotEmpty() }
         val e = (proposed.single() as pl.moniapka.engine.Change.AddEvent).event
         assertEquals("Wizyta u dentysty", e.title)
         assertEquals(today.plusDays(1), e.date)
@@ -92,6 +114,7 @@ class TodayScreenRobolectricTest {
         rule.setContent { TodayScreen(data(), today, onPropose = { called = true }) }
         rule.onNodeWithTag("nl-input").performTextInput("jutro wizyta")
         rule.onNodeWithTag("nl-send").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("nl-problem", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("nl-problem", useUnmergedTree = true).assertExists()
         assertEquals(false, called)
     }
