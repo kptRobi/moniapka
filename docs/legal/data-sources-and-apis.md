@@ -35,7 +35,7 @@ Stan na 2026-12-13. Nie jest to porada prawna. Streszczenia z publicznych stron 
 - **Dane osób trzecich**: wydarzenia mogą zawierać nazwiska i adresy uczestników. Pobieramy tylko czas i zajętość (C3).
 
 ### Wariant bez OAuth: systemowy dostawca kalendarza
-Android udostępnia kalendarze zsynchronizowane na telefonie (w tym Google) przez uprawnienie `READ_CALENDAR`. To omija weryfikację OAuth i ogranicza zależność od regulaminu API Google, kosztem: brak zapisu do chmurowego kalendarza „Planer” bez dodatkowej pracy i uprawnienie widoczne w Data safety. Rekomendacja do ADR-0004: **start z dostawcą kalendarza**, OAuth jako opcja późniejsza. **Do sprawdzenia** w polityce Play, czy `READ_CALENDAR` wymaga dodatkowej deklaracji dla tej kategorii aplikacji (na stronie Health apps jest wymieniony jako uprawnienie wymagające widocznego ujawnienia i zgody).
+Android udostępnia kalendarze zsynchronizowane na telefonie (w tym Google) przez uprawnienie `READ_CALENDAR`. To omija weryfikację OAuth i ogranicza zależność od regulaminu API Google, kosztem: brak zapisu do chmurowego kalendarza „Planer” bez dodatkowej pracy i uprawnienie widoczne w Data safety. Rekomendacja do wdrożenia wariantu A z ADR-0004 (zaakceptowany): **odczyt przez dostawcę kalendarza**, OAuth tylko dla zapisu do kalendarza „Planer”. **Do sprawdzenia** w polityce Play, czy `READ_CALENDAR` wymaga dodatkowej deklaracji dla tej kategorii aplikacji (na stronie Health apps jest wymieniony jako uprawnienie wymagające widocznego ujawnienia i zgody).
 
 ## 4. Co monitorować
 Wersje regulaminów mają daty. Raz na kwartał sprawdzić: Gemini API terms, ML Kit GenAI terms, Google API Services User Data Policy, polityki Play.

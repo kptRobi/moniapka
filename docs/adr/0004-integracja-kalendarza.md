@@ -1,5 +1,5 @@
 # ADR-0004: Integracja z Kalendarzem Google
-**Status:** Proponowana (czeka na potwierdzenie rekomendacji). Przegląd prawny z 2026-12-13 dodał **wariant C** i zmienił rekomendację kolejności wdrożenia; patrz niżej.
+**Status:** Zaakceptowana, wariant A (decyzja Roberta, 2026-12-14): źródło prawdy w aplikacji, Kalendarz Google tylko jako dodatek. Przegląd prawny z 2026-12-13 dodał wariant C jako opcję techniczną odczytu (patrz niżej); nie zmienia wyboru A.
 
 ## Kontekst
 Użytkownik chce raz w tygodniu wczytać kalendarz, żeby planer znał sztywne rzeczy. Rozważa też prostą drogę: aplikacja jako tylko organizer na Kalendarzu Google.
@@ -12,7 +12,7 @@ Użytkownik chce raz w tygodniu wczytać kalendarz, żeby planer znał sztywne r
 **C. Systemowy dostawca kalendarza Androida (dodany po przeglądzie prawnym).** Aplikacja czyta kalendarze zsynchronizowane na telefonie (uprawnienie `READ_CALENDAR`), bez własnego OAuth Google. Zalety: brak weryfikacji aplikacji przez Google (zakresy Kalendarza są wrażliwe, publiczna aplikacja wymaga strony, polityki, filmu demo, kilku dni do kilku tygodni), mniej zależności od regulaminu API, działa offline, mniej danych w Data safety. Wady: zapis do osobnego kalendarza „Planer” w chmurze wymaga dodatkowej pracy lub rezygnacji z niego; uprawnienie kalendarza jest na liście wrażliwych w polityce Play dla aplikacji zdrowotnych (widoczne ujawnienie i zgoda). Szczegóły: [legal/data-sources-and-apis.md](../legal/data-sources-and-apis.md).
 
 ## Decyzja (rekomendacja)
-**Kolejność wdrożenia po przeglądzie prawnym:** najpierw odczyt przez wariant C (M3/M4), a wariant A (zapis do kalendarza „Planer” przez OAuth) jako rozszerzenie, gdy będzie potrzebne i gdy przejdzie weryfikacja Google. Poniższy opis dotyczy wariantu A.
+**Wybrany wariant A** (decyzja 2026-12-14). Uwaga z przeglądu prawnego: odczyt cudzych kalendarzy można na start zrealizować przez systemowego dostawcę kalendarza (wariant C, bez weryfikacji OAuth), a OAuth włączyć dla zapisu do kalendarza „Planer”. Model danych (źródło prawdy w aplikacji) jest ten sam, więc to szczegół wdrożenia do ustalenia w M4. Poniższy opis dotyczy wariantu A.
 Wariant A. Zapis do osobnego kalendarza i odczyt pozostałych (tylko odczyt, zakres uprawnień ograniczony do minimum). Nazwy leków i wizyt **nie** trafiają do kalendarza Google w jawnej postaci, jeśli użytkownik tego nie chce (opcja „neutralne tytuły”). Zapis i odczyt włączane świadomie.
 
 ## Konsekwencje

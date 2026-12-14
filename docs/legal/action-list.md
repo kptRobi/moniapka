@@ -7,7 +7,7 @@ Stan na 2026-12-13. Priorytet: **P1** = blokuje publikację, **P2** = przed pier
 |---|---|---|
 | A1 | Dla kogo jest aplikacja: tylko dla nas (scenariusz 1) czy publicznie (2)? | Zacząć od 1, publiczne wydanie dopiero po M3 i teście 14 dni |
 | A2 | Co z darmowym kluczem Gemini w UE? | W instrukcji zalecać klucz z włączonym rozliczeniem (płatny poziom); darmowy tylko jako „na własną odpowiedzialność” do czasu wyjaśnienia z prawnikiem/Google |
-| A3 | Kalendarz: OAuth Google czy systemowy dostawca kalendarza? | Na start dostawca kalendarza telefonu (brak weryfikacji OAuth); OAuth później, jeśli potrzebny zapis do kalendarza w chmurze |
+| A3 | Kalendarz: **wariant A wybrany (2026-12-14)**, źródło prawdy w aplikacji. Do ustalenia tylko technika odczytu: OAuth czy systemowy dostawca kalendarza? | Odczyt przez dostawcę kalendarza telefonu (brak weryfikacji OAuth), OAuth tylko dla zapisu do kalendarza „Planer” (weryfikacja potrzebna przy publikacji publicznej) |
 | A4 | Czy będzie konto deweloperskie osobiste czy firmowe? | Osobiste wystarczy, ale wymusza test 12 testerów × 14 dni |
 
 ## B. Dokumenty do przygotowania
