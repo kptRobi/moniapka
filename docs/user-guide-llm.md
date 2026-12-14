@@ -34,7 +34,7 @@ Klucz Gemini to **tryb zaawansowany**: pozwala wpisywać życzenia dowolnym teks
 
 Nazwy są podstawiane z powrotem dopiero na telefonie, po otrzymaniu odpowiedzi.
 
-**Uwaga o darmowym poziomie:** w darmowym poziomie Gemini API Google może wykorzystywać wysłane dane do ulepszania swoich usług (sprawdź aktualne zasady Google). Dlatego wysyłamy tylko zanonimizowane dane. Jeśli to Ci przeszkadza, rozważ płatny poziom lub nie włączaj tej opcji.
+**Koszty:** korzystanie z aplikacji i z klucza w darmowym planie Google nie wymaga żadnych opłat, a aplikacja niczego sama nie płaci ani nie pobiera. Dlatego wysyłamy tylko zanonimizowane dane (bez nazw leków, wizyt i tytułów). Z Gemini mogą korzystać tylko osoby pełnoletnie. Jeśli wolisz, nie włączaj tej opcji: aplikacja działa bez niej. Osoby zaawansowane mogą podpiąć własny, lepszy model w ustawieniach (opcjonalnie, na własnych warunkach Google). Szczegóły prywatności: [przegląd prawny](legal/data-sources-and-apis.md).
 
 ## Co się dzieje bez klucza (albo gdy zabraknie limitu)
 Aplikacja **zawsze działa**, bo plan zawsze układa wbudowany algorytm, offline. Zmienia się tylko sposób wpisywania życzeń:

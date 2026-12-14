@@ -19,7 +19,7 @@ flowchart LR
 | M2 | Silnik planowania w testach | Silnik wydzielony z widoków; testy jednostkowe, pokrycie silnika ≥ 70% z progiem w CI |
 | M3 | MVP na Androida | Kotlin + Compose: sztywne wydarzenia, cele, obowiązki, widoki Dziś/Tydzień, dane w Room; testy UI na emulatorze w CI |
 | M4 | Leki, reguły i warstwa LLM | Niezawodne przypomnienia o lekach ([ADR-0007](adr/0007-przypomnienia.md)), reguły preferencji i stabilny plan z zatwierdzaniem zmian, LLM jako tłumacz życzeń ([ADR-0003](adr/0003-algorytm-planowania.md)), pokrycie ≥ 80% |
-| M5 | Beta i publikacja | Zamknięta beta, zamknięte działania z `docs/legal/`, wpis w Google Play |
+| M5 | Beta i publikacja | Zamknięta beta (dla nowego konta osobistego: min. 12 testerów przez 14 dni), zamknięte działania z [`docs/legal/action-list.md`](legal/action-list.md), wpis w Google Play |
 
 ## Backlog (kolejność = priorytet)
 | ID | Zadanie | Kamień | Kryteria ukończenia |
@@ -42,7 +42,7 @@ flowchart LR
 | B9 | Przypomnienia o lekach ([ADR-0007](adr/0007-przypomnienia.md)) | M4 | `setAlarmClock`; alarm działa po restarcie, zmianie godziny i strefy oraz w trybie oszczędzania baterii (test ręczny na 2 urządzeniach różnych marek); strażnik wykrywa pominiętą dawkę |
 | B10 | Import Kalendarza Google (tylko odczyt) | M4 | Wydarzenia tygodnia stają się sztywnymi elementami; obsługa braku uprawnień i braku sieci |
 | B11 | Kopia zapasowa i eksport | M4 | Eksport i import pliku daje identyczny plan |
-| B12 | Przegląd prawny i wpis w Google Play | M5 | Wszystkie punkty z `docs/legal/` zamknięte, formularz Data safety wypełniony |
+| B12 | Przegląd prawny i wpis w Google Play | M5 | Wszystkie punkty P1 z [`docs/legal/action-list.md`](legal/action-list.md) zamknięte, formularz Data safety i deklaracje Play wypełnione, polityka prywatności pod adresem URL |
 
 ## Przegląd rynku
-Na początku każdego kamienia milowego: czy pojawiło się gotowe narzędzie lub zmiana zasad (Google, dostawcy LLM), które zastępują któryś moduł ([ADR-0008](adr/0008-architektura-modulowa.md), R19). Wynik: zostaw, wymień adapter albo usuń.
+Na początku każdego kamienia milowego: czy pojawiło się gotowe narzędzie lub zmiana zasad (Google, dostawcy LLM), które zastępują któryś moduł ([ADR-0008](adr/0008-architektura-modulowa.md), R26). Wynik: zostaw, wymień adapter albo usuń.

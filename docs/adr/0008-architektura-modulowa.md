@@ -46,7 +46,7 @@ flowchart LR
 6. **Biblioteki dostawców tylko w adapterach**, nigdy w rdzeniu ani w UI.
 
 ### Przegląd rynku
-Na początku każdego kamienia milowego krótki przegląd: czy pojawiło się gotowe narzędzie, które zastępuje któryś adapter lub nasz kod (np. hybrydowe wnioskowanie z obsługą klucza użytkownika, AppFunctions dostępne publicznie, zmiany zasad Gemini). Wynik: zostaw, wymień adapter albo usuń. Wpis w rejestrze ryzyk (R19).
+Na początku każdego kamienia milowego krótki przegląd: czy pojawiło się gotowe narzędzie, które zastępuje któryś adapter lub nasz kod (np. hybrydowe wnioskowanie z obsługą klucza użytkownika, AppFunctions dostępne publicznie, zmiany zasad Gemini). Wynik: zostaw, wymień adapter albo usuń. Wpis w rejestrze ryzyk (R26).
 
 ## Konsekwencje
 + Zmiana na rynku = nowy lub usunięty adapter, bez przepisywania solvera, UI i danych. Testy kontraktu pokazują od razu, czy nowa wersja działa jak stara.
