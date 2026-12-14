@@ -14,6 +14,14 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface PlannerDao {
     @Query("SELECT * FROM fixed_event") fun fixedEvents(): Flow<List<FixedEventEntity>>
+    @Query("SELECT * FROM fixed_event") suspend fun fixedEventsOnce(): List<FixedEventEntity>
+    @Query("SELECT * FROM goal") suspend fun goalsOnce(): List<GoalEntity>
+    @Query("SELECT * FROM proposal ORDER BY createdAt") fun proposals(): Flow<List<ProposalEntity>>
+    @Query("SELECT * FROM proposal WHERE id = :id") suspend fun proposal(id: String): ProposalEntity?
+    @Query("DELETE FROM proposal WHERE id = :id") suspend fun deleteProposal(id: String)
+    @Query("DELETE FROM fixed_event WHERE id = :id") suspend fun deleteFixedEvent(id: String)
+    @Query("DELETE FROM goal WHERE id = :id") suspend fun deleteGoal(id: String)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(e: ProposalEntity)
     @Query("SELECT * FROM goal") fun goals(): Flow<List<GoalEntity>>
     @Query("SELECT * FROM chore") fun chores(): Flow<List<ChoreEntity>>
     @Query("SELECT * FROM medication ORDER BY time") fun medications(): Flow<List<MedicationEntity>>
@@ -36,9 +44,9 @@ interface PlannerDao {
 @Database(
     entities = [
         FixedEventEntity::class, GoalEntity::class, ChoreEntity::class,
-        MedicationEntity::class, CompletionEntity::class, MetaEntity::class,
+        MedicationEntity::class, CompletionEntity::class, MetaEntity::class, ProposalEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class PlannerDatabase : RoomDatabase() {
@@ -49,7 +57,7 @@ abstract class PlannerDatabase : RoomDatabase() {
 
         fun get(context: Context): PlannerDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, PlannerDatabase::class.java, "planer.db")
-                .build().also { instance = it }
+                .fallbackToDestructiveMigrationFrom(1).build().also { instance = it }
         }
     }
 }

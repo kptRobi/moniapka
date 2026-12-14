@@ -6,11 +6,22 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import pl.moniapka.engine.Medication
 import pl.moniapka.engine.Plan
+import pl.moniapka.engine.PlannerState
+import pl.moniapka.engine.Proposal
+import pl.moniapka.engine.applyChanges
 import pl.moniapka.engine.Planner
 import pl.moniapka.planer.SampleData
 
 /** Wszystko, co ekran „Dziś" musi wiedzieć o jednym dniu. */
-data class DayData(val plan: Plan, val medications: List<Medication>, val done: Set<String>)
+data class DayData(
+    val plan: Plan,
+    val medications: List<Medication>,
+    val done: Set<String>,
+    val proposals: List<Proposal> = emptyList(),
+    val state: PlannerState = PlannerState(emptyList(), emptyList()),
+)
+
+private data class Five<A, B, C, D, E>(val a: A, val b: B, val c: C, val d: D, val e: E)
 
 class PlannerRepository(private val dao: PlannerDao) {
 
@@ -19,18 +30,42 @@ class PlannerRepository(private val dao: PlannerDao) {
     fun day(today: LocalDate): Flow<DayData> {
         val weekStart = SampleData.weekStart(today)
         return combine(
-            dao.fixedEvents(), dao.goals(), dao.chores(), dao.medications(), dao.completions(today.toString()),
-        ) { fixed, goals, chores, meds, done ->
+            combine(dao.fixedEvents(), dao.goals(), dao.chores(), dao.medications(), dao.completions(today.toString())) {
+                fixed, goals, chores, meds, done -> Five(fixed, goals, chores, meds, done)
+            },
+            dao.proposals(),
+        ) { f, proposals ->
+            val (fixed, goals, chores, meds, done) = f
             val plan = Planner.plan(
                 weekStart, fixed.map { it.toModel() }, goals.map { it.toModel() }, chores.map { it.toModel() },
             )
-            DayData(plan, meds.map { it.toModel() }, done.toSet())
+            DayData(
+                plan, meds.map { it.toModel() }, done.toSet(), proposals.map { it.toModel() },
+                PlannerState(fixed.map { it.toModel() }, goals.map { it.toModel() }),
+            )
         }
     }
 
     suspend fun setDone(key: String, date: LocalDate, done: Boolean) {
         val e = CompletionEntity(key, date.toString())
         if (done) dao.put(e) else dao.delete(e)
+    }
+
+    suspend fun submitProposal(p: Proposal) = dao.put(p.toEntity())
+
+    suspend fun rejectProposal(id: String) = dao.deleteProposal(id)
+
+    /** Stosuje tylko zaakceptowane zmiany, zapisuje wynik i usuwa propozycję. Zwraca pominięte zmiany z powodem. */
+    suspend fun approveProposal(id: String, accepted: Set<String>): List<String> {
+        val proposal = dao.proposal(id)?.toModel() ?: return emptyList()
+        val before = PlannerState(dao.fixedEventsOnce().map { it.toModel() }, dao.goalsOnce().map { it.toModel() })
+        val result = applyChanges(before, proposal.changes.filter { it.id in accepted })
+        (before.events.map { it.id } - result.state.events.map { it.id }.toSet()).forEach { dao.deleteFixedEvent(it) }
+        (before.goals.map { it.id } - result.state.goals.map { it.id }.toSet()).forEach { dao.deleteGoal(it) }
+        result.state.events.forEach { dao.put(it.toEntity()) }
+        result.state.goals.forEach { dao.put(it.toEntity()) }
+        dao.deleteProposal(id)
+        return result.skipped.map { it.second }
     }
 
     suspend fun saveMedication(m: Medication) = dao.put(m.toEntity())

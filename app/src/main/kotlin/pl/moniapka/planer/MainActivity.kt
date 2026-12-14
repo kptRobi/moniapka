@@ -71,6 +71,9 @@ class MainActivity : ComponentActivity() {
                             vm.saveMedication(it)
                         },
                         onDeleteMedication = vm::deleteMedication,
+                        onProposeEvent = vm::proposeEvent,
+                        onApprove = vm::approve,
+                        onReject = vm::reject,
                         newMedicationId = vm::newMedicationId,
                         onAllowExactAlarms = {
                             if (Build.VERSION.SDK_INT >= 31) {
@@ -100,10 +103,14 @@ fun TodayScreen(
     onDeleteMedication: (Medication) -> Unit = {},
     newMedicationId: () -> String = { "med-test" },
     onAllowExactAlarms: () -> Unit = {},
+    onProposeEvent: (pl.moniapka.engine.FixedEvent) -> Unit = {},
+    onApprove: (String, Set<String>) -> Unit = { _, _ -> },
+    onReject: (String) -> Unit = {},
 ) {
     val items = remember(data, today) { data.plan.forDay(today) }
     val meds = remember(data, today) { medicationsFor(today, data.medications) }
     var showAdd by remember { mutableStateOf(false) }
+    var showAddEvent by remember { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text("Dziś", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("title")) }
         if (!exactAlarmsAllowed) {
@@ -113,6 +120,9 @@ fun TodayScreen(
                     TextButton(onAllowExactAlarms) { Text("Zezwól w ustawieniach") }
                 }
             }
+        }
+        items(data.proposals, key = { it.id }) { p ->
+            ProposalCard(p, data.state, onApprove, onReject)
         }
         if (meds.isNotEmpty()) {
             item { Text("Leki i suplementy", style = MaterialTheme.typography.titleMedium) }
@@ -128,10 +138,18 @@ fun TodayScreen(
             }
         }
         item { Button({ showAdd = true }, Modifier.testTag("add-med")) { Text("Dodaj lek lub suplement") } }
+        item { Button({ showAddEvent = true }, Modifier.testTag("add-event")) { Text("Dodaj wydarzenie") } }
         item { Text("Plan", style = MaterialTheme.typography.titleMedium) }
         items(items, key = { doneKey(it) }) { item ->
             PlanRow(item, doneKey(item) in data.done) { onDone(doneKey(item), it) }
         }
+    }
+    if (showAddEvent) {
+        AddEventDialog(
+            today = today,
+            onDismiss = { showAddEvent = false },
+            onSave = { onProposeEvent(it); showAddEvent = false },
+        )
     }
     if (showAdd) {
         AddMedicationDialog(
@@ -207,6 +225,74 @@ private fun AddMedicationDialog(
                 { onSave(name.trim(), parsed!!, days, if (supplement) Category.SUPLEMENTY else Category.LEKI) },
                 enabled = valid, modifier = Modifier.testTag("med-save"),
             ) { Text("Zapisz") }
+        },
+        dismissButton = { TextButton(onDismiss) { Text("Anuluj") } },
+    )
+}
+
+@Composable
+fun ProposalCard(
+    proposal: pl.moniapka.engine.Proposal,
+    state: pl.moniapka.engine.PlannerState,
+    onApprove: (String, Set<String>) -> Unit,
+    onReject: (String) -> Unit,
+) {
+    var accepted by remember(proposal.id) { mutableStateOf(proposal.changes.map { it.id }.toSet()) }
+    androidx.compose.material3.Card(Modifier.fillMaxWidth().testTag("proposal-${proposal.id}")) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Propozycja: ${proposal.source}", style = MaterialTheme.typography.titleMedium)
+            proposal.changes.forEach { c ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        c.id in accepted, { accepted = if (it) accepted + c.id else accepted - c.id },
+                        Modifier.testTag("accept-${c.id}"),
+                    )
+                    Text(pl.moniapka.engine.describe(c, state))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ onApprove(proposal.id, accepted) }, Modifier.testTag("approve-${proposal.id}")) {
+                    Text("Zatwierdź wybrane")
+                }
+                TextButton({ onReject(proposal.id) }, Modifier.testTag("reject-${proposal.id}")) { Text("Odrzuć") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddEventDialog(
+    today: java.time.LocalDate,
+    onDismiss: () -> Unit,
+    onSave: (pl.moniapka.engine.FixedEvent) -> Unit,
+) {
+    var title by remember { mutableStateOf("") }
+    var start by remember { mutableStateOf("09:00") }
+    var end by remember { mutableStateOf("10:00") }
+    val s = parseTime(start)
+    val e = parseTime(end)
+    val valid = title.isNotBlank() && s != null && e != null && s < e
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nowe wydarzenie (dziś)") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(title, { title = it }, label = { Text("Nazwa") }, modifier = Modifier.testTag("ev-title"))
+                OutlinedTextField(start, { start = it }, label = { Text("Od (GG:MM)" ) }, isError = s == null, modifier = Modifier.testTag("ev-start"))
+                OutlinedTextField(end, { end = it }, label = { Text("Do (GG:MM)") }, isError = e == null || (s != null && s >= e), modifier = Modifier.testTag("ev-end"))
+            }
+        },
+        confirmButton = {
+            TextButton(
+                {
+                    onSave(
+                        pl.moniapka.engine.FixedEvent(
+                            "ev-" + java.util.UUID.randomUUID(), title.trim(), Category.PRYWATNE, today, s!!, e!!,
+                        ),
+                    )
+                },
+                enabled = valid, modifier = Modifier.testTag("ev-save"),
+            ) { Text("Zaproponuj") }
         },
         dismissButton = { TextButton(onDismiss) { Text("Anuluj") } },
     )
