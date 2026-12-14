@@ -69,12 +69,5 @@ abstract class PlannerDatabase : RoomDatabase() {
             }
         }
         val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
-
-        @Volatile private var instance: PlannerDatabase? = null
-
-        fun get(context: Context): PlannerDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, PlannerDatabase::class.java, "planer.db")
-                .addMigrations(*MIGRATIONS).build().also { instance = it }
-        }
     }
 }

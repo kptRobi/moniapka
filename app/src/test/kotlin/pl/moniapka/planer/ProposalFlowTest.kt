@@ -24,6 +24,7 @@ import pl.moniapka.planer.data.PlannerRepository
 import pl.moniapka.planer.data.ProposalCodec
 
 @RunWith(RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [34])
 class ProposalFlowTest {
     private lateinit var db: PlannerDatabase
     private lateinit var repo: PlannerRepository
