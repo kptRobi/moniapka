@@ -43,6 +43,9 @@ object EncryptedDatabase {
         val tmp = File(file.path + ".enc").apply { delete() }
         val plain = SQLiteDatabase.openDatabase(file.path, "", null, SQLiteDatabase.OPEN_READWRITE, null, null)
         try {
+            // Room włącza WAL, a w WAL zapytania idą przez pulę połączeń; ATTACH działa tylko na
+            // jednym połączeniu. Wyłączamy WAL (to też scala plik -wal), by wszystko szło jednym.
+            plain.disableWriteAheadLogging()
             val version = plain.version
             plain.rawExecSQL("ATTACH DATABASE '${tmp.path}' AS encrypted KEY '$passphrase'")
             plain.rawQuery("SELECT sqlcipher_export('encrypted')", emptyArray()).use { it.moveToFirst() }
