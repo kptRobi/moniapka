@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+    id("org.jetbrains.kotlinx.kover")
 }
 
 android {
@@ -58,4 +59,18 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// Pokrycie aplikacji (testy Robolectric), z progiem w CI. Wyłączone: kod generowany (Room, Compose) i klasy wejściowe.
+kover {
+    reports {
+        filters {
+            excludes {
+                classes("*_Impl*", "*ComposableSingletons*", "pl.moniapka.planer.BuildConfig", "*_Factory*")
+            }
+        }
+        verify {
+            rule("Pokrycie linii aplikacji") { minBound(75) }
+        }
+    }
 }
