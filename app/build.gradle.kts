@@ -27,6 +27,11 @@ android {
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
+// Testy Robolectric z Compose potrzebują manifestu z ui-test-manifest, który jest tylko w wariancie debug.
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { it.enableUnitTest = false }
+}
+
 dependencies {
     implementation(project(":engine"))
     implementation(platform("androidx.compose:compose-bom:2024.10.01"))
