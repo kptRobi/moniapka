@@ -232,7 +232,10 @@ private fun AddMedicationDialog(
                     Checkbox(supplement, { supplement = it }, Modifier.testTag("med-supplement"))
                     Text("To suplement (nie lek)")
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     DayOfWeek.entries.forEach { d ->
                         FilterChip(
                             selected = d in days,

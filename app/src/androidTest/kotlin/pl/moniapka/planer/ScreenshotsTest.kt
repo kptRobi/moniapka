@@ -20,6 +20,7 @@ class ScreenshotsTest {
 
     private fun shot(name: String) {
         rule.waitForIdle()
+        Thread.sleep(800) // zrzut systemowy bywa o klatkę za Compose
         val inst = InstrumentationRegistry.getInstrumentation()
         val bmp = inst.uiAutomation.takeScreenshot()
         val dir = File(inst.targetContext.filesDir, "ekrany").apply { mkdirs() }
@@ -31,7 +32,7 @@ class ScreenshotsTest {
     }
 
     @Test fun zrzutyGlownychEkranow() {
-        waitFor("title")
+        waitFor("add-med")
         shot("1-dzis")
 
         rule.onNodeWithTag("add-event").performClick()
