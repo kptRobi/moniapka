@@ -48,14 +48,8 @@ object EncryptedDatabase {
             plain.disableWriteAheadLogging()
             val version = plain.version
             plain.rawExecSQL("ATTACH DATABASE '${tmp.path}' AS encrypted KEY '$passphrase'")
-            // Transakcja przypina zapytanie do tego samego połączenia, na którym zrobiono ATTACH.
-            plain.beginTransactionNonExclusive()
-            try {
-                plain.rawQuery("SELECT sqlcipher_export('encrypted')", emptyArray()).use { it.moveToFirst() }
-                plain.setTransactionSuccessful()
-            } finally {
-                plain.endTransaction()
-            }
+            // rawExecSQL idzie tym samym (głównym) połączeniem co ATTACH; rawQuery mógł trafić na inne.
+            plain.rawExecSQL("SELECT sqlcipher_export('encrypted')")
             plain.rawExecSQL("PRAGMA encrypted.user_version = $version")
             plain.rawExecSQL("DETACH DATABASE encrypted")
         } finally {
