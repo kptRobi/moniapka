@@ -33,7 +33,22 @@ androidComponents {
     beforeVariants(selector().withBuildType("release")) { it.enableUnitTest = false }
 }
 
+// Robolectric pobiera jar Androida z Maven Central przy każdym teście i w CI bywa to zawodne.
+// Zamiast tego Gradle rozwiązuje go (cache, ponowienia), a Robolectric działa offline z tego katalogu.
+val robolectricAndroidAll: Configuration by configurations.creating
+val robolectricDepsDir = layout.buildDirectory.dir("robolectric-deps")
+val prepareRobolectricDeps by tasks.registering(Sync::class) {
+    from(robolectricAndroidAll)
+    into(robolectricDepsDir)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(prepareRobolectricDeps)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricDepsDir.get().asFile.absolutePath)
+}
+
 dependencies {
+    robolectricAndroidAll("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
     implementation(project(":engine"))
     implementation(platform("androidx.compose:compose-bom:2024.10.01"))
     implementation("androidx.activity:activity-compose:1.9.3")

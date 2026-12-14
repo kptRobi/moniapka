@@ -22,6 +22,13 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Pobierz jar Androida dla Robolectric (z ponowieniami, Maven Central bywa 429)
+        run: |
+          for i in 1 2 3 4 5; do
+            ./gradlew :app:prepareRobolectricDeps --stacktrace && exit 0
+            sleep $((i * 30))
+          done
+          exit 1
       - name: Testy i próg pokrycia (Kover)
         run: ./gradlew test koverVerify koverHtmlReport --stacktrace
       - uses: actions/upload-artifact@v4
