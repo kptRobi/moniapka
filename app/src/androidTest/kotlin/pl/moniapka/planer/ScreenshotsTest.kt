@@ -47,6 +47,9 @@ class ScreenshotsTest {
         rule.onNodeWithTag("add-med").performClick()
         waitFor("med-name")
         rule.onNodeWithTag("med-name").performTextInput("Magnez")
+        shot("3-dodawanie-leku-z-klawiatura")
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("input keyevent 111").close() // schowaj klawiaturę
+        Thread.sleep(800)
         shot("3-dodawanie-leku")
     }
 }
