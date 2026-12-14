@@ -13,6 +13,7 @@
 |---|---|
 | [architecture/c4.md](architecture/c4.md) | Architektura w modelu C4 (Mermaid) |
 | [adr/](adr/) | Decyzje architektoniczne, jedna na plik |
+| [adr/0006](adr/0006-prywatnosc-anonimizacja.md) | Prywatność: znaczniki zamiast nazw, zaszyfrowany magazyn |
 | [roadmap.md](roadmap.md) | Kamienie milowe M0–M5 i backlog z kryteriami ukończenia |
 | [swot.md](swot.md) | Analiza SWOT |
 | [risks.md](risks.md) | Rejestr ryzyk (skala 1–25) |

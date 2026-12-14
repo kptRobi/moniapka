@@ -1,5 +1,5 @@
 # ADR-0004: Integracja z Kalendarzem Google
-**Status:** Proponowana (czeka na potwierdzenie rekomendacji)
+**Status:** Zastąpiona: 2026-12-14 Robert zrezygnował z integracji z Kalendarzem Google. Wejściem jest okienko języka naturalnego, zrzuty ekranu i ręczna edycja, wynik zatwierdza użytkownik ([ADR-0006](0006-prywatnosc-anonimizacja.md)). Poniżej treść historyczna.
 
 ## Kontekst
 Użytkownik chce raz w tygodniu wczytać kalendarz, żeby planer znał sztywne rzeczy. Rozważa też prostą drogę: aplikacja jako tylko organizer na Kalendarzu Google.
