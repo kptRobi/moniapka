@@ -159,4 +159,26 @@ class LlmProvidersTest {
         assertTrue(LlmConfig(LlmProvider.ANTHROPIC, "k").create() is AnthropicModel)
         assertTrue(LlmConfig(LlmProvider.GEMINI, "k").create() is GeminiModel)
     }
+
+    @Test fun kazdyAdapterWysylaObrazWSwoimFormacieIOdczytujeOdpowiedz() {
+        val img = byteArrayOf(1, 2, 3)
+        val b64 = java.util.Base64.getEncoder().encodeToString(img)
+        val base = "http://127.0.0.1:${server.localPort}"
+
+        reply = envelope("""{"events":[]}""")
+        GeminiModel({ "k" }, base).complete("p", img, "image/jpeg")
+        val g = JSONObject(seenBody).getJSONArray("contents").getJSONObject(0).getJSONArray("parts").getJSONObject(0).getJSONObject("inline_data")
+        assertEquals("image/jpeg", g.getString("mime_type")); assertEquals(b64, g.getString("data"))
+
+        reply = """{"content":[{"text":"{}"}]}"""
+        AnthropicModel({ "k" }, base).complete("p", img, "image/jpeg")
+        val a = JSONObject(seenBody).getJSONArray("messages").getJSONObject(0).getJSONArray("content").getJSONObject(0)
+        assertEquals("image", a.getString("type"))
+        assertEquals("image/jpeg", a.getJSONObject("source").getString("media_type")); assertEquals(b64, a.getJSONObject("source").getString("data"))
+
+        reply = """{"choices":[{"message":{"content":"{}"}}]}"""
+        OpenAiModel({ "k" }, base).complete("p", img, "image/jpeg")
+        val o = JSONObject(seenBody).getJSONArray("messages").getJSONObject(0).getJSONArray("content").getJSONObject(1)
+        assertEquals("data:image/jpeg;base64,$b64", o.getJSONObject("image_url").getString("url"))
+    }
 }

@@ -45,6 +45,7 @@ dependencies {
     implementation("androidx.room:room-ktx:2.6.1")
     implementation("net.zetetic:sqlcipher-android:4.6.1@aar")
     implementation("androidx.sqlite:sqlite:2.4.0")
+    implementation("com.google.mlkit:text-recognition:16.0.1") // OCR na telefonie, model w APK (bez Play Services)
     ksp("androidx.room:room-compiler:2.6.1")
 
     testImplementation("junit:junit:4.13.2")

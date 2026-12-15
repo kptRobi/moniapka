@@ -22,10 +22,10 @@ class LlmTranslator(
 
     override fun translate(text: String, today: LocalDate, redactor: Redactor, newId: () -> String): TranslationResult {
         val failure = try {
-            val raw = model.complete(prompt(redactor.redact(text), today))
-            when (val r = parse(raw, redactor, today, newId)) {
-                is Parsed.Ok -> return TranslationResult(r.changes)
-                is Parsed.Bad -> r.why
+            val raw = model.complete(LlmProtocol.prompt(redactor.redact(text), today))
+            when (val r = LlmProtocol.parse(raw, redactor, today, newId, maxEvents)) {
+                is LlmProtocol.Parsed.Ok -> return TranslationResult(r.changes)
+                is LlmProtocol.Parsed.Bad -> r.why
             }
         } catch (e: Exception) {
             "model niedostępny"
@@ -34,13 +34,16 @@ class LlmTranslator(
         return if (r.changes.isNotEmpty()) r.copy(problem = "Model: $failure. Użyto prostych reguł.")
         else TranslationResult(emptyList(), r.problem ?: "Nie udało się zrozumieć tekstu ($failure).")
     }
+}
 
-    private sealed interface Parsed {
+/** Wspólny protokół z modelem (tekst i obraz): prompt i ścisłe sprawdzanie odpowiedzi jak danych z zewnątrz. */
+object LlmProtocol {
+    sealed interface Parsed {
         data class Ok(val changes: List<Change>) : Parsed
         data class Bad(val why: String) : Parsed
     }
 
-    private fun parse(raw: String, redactor: Redactor, today: LocalDate, newId: () -> String): Parsed {
+    fun parse(raw: String, redactor: Redactor, today: LocalDate, newId: () -> String, maxEvents: Int = 10): Parsed {
         val unknown = redactor.unknownTokens(raw)
         if (unknown.isNotEmpty()) return Parsed.Bad("nieznane znaczniki")
         val root = try { MiniJson.parse(raw.trim().removePrefix("```json").removePrefix("```").removeSuffix("```")) }
@@ -100,7 +103,7 @@ class LlmTranslator(
         return if (h in 0..23 && min in 0..59) hm(h, min) else null
     }
 
-    private fun prompt(redacted: String, today: LocalDate) = """
+    fun prompt(redacted: String, today: LocalDate) = """
         Zamień polskie polecenie użytkownika na wydarzenia do kalendarza. Dziś jest $today (${today.dayOfWeek}).
         Odpowiedz WYŁĄCZNIE JSON-em w formacie:
         {"events":[{"title":"...","date":"RRRR-MM-DD","start":"HH:MM","end":"HH:MM","weekly":false}]}
