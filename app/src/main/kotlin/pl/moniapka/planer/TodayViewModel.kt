@@ -46,6 +46,7 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
 
     fun approve(proposalId: String, accepted: Set<String>) = viewModelScope.launch {
         repo.approveProposal(proposalId, accepted)
+        alarms.rescheduleAll(repo.allMedications()) // nowe leki z propozycji dostają alarmy tak jak z formularza
     }
 
     fun reject(proposalId: String) = viewModelScope.launch { repo.rejectProposal(proposalId) }

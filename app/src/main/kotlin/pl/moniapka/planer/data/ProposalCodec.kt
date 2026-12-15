@@ -43,6 +43,13 @@ object ProposalCodec {
                             }))
                         }
                         is Change.RemoveGoal -> { put("t", "removeGoal"); put("goalId", c.goalId) }
+                        is Change.AddMedication -> {
+                            put("t", "addMedication")
+                            put("med", JSONObject(c.medication.toEntity().let {
+                                mapOf("id" to it.id, "name" to it.name, "category" to it.category,
+                                    "time" to it.time, "daysMask" to it.daysMask, "enabled" to it.enabled)
+                            }))
+                        }
                     }
                 },
             )
@@ -76,6 +83,12 @@ object ProposalCodec {
                     Change.AddGoal(id, GoalEntity(
                         it.getString("id"), it.getString("title"), it.getString("category"),
                         it.getInt("sessionsPerWeek"), it.getInt("targetMinutes"), it.getInt("minMinutes"),
+                    ).toModel())
+                }
+                "addMedication" -> o.getJSONObject("med").let {
+                    Change.AddMedication(id, MedicationEntity(
+                        it.getString("id"), it.getString("name"), it.getString("category"),
+                        it.getInt("time"), it.getInt("daysMask"), it.getBoolean("enabled"),
                     ).toModel())
                 }
                 "removeGoal" -> Change.RemoveGoal(id, o.getString("goalId"))

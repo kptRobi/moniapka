@@ -323,6 +323,13 @@ fun TodayScreen(
                     ) { Text(if (busy) "Myślę…" else "Zaproponuj zmiany") }
                     TextButton({ showAi = true }, Modifier.testTag("ai-settings")) { Text(if (aiEnabled) "AI: włączone" else "AI: wyłączone") }
                 }
+                if (aiEnabled) {
+                    Text(
+                        "Uwaga: AI włączone. Tekst wpisany powyżej, także nazwa leku, trafia do chmury wybranego dostawcy. " +
+                            "Aby nic nie wychodziło z telefonu, użyj przycisku „Dodaj lek (offline, bez AI)”.",
+                        Modifier.testTag("cloud-notice"), style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 if (showAi) AiSettingsDialog(aiEnabled, { showAi = false }) { onSaveAiKey(it); showAi = false }
             }
         }
@@ -342,7 +349,7 @@ fun TodayScreen(
                 }
             }
         }
-        item { Button({ showAdd = true }, Modifier.testTag("add-med")) { Text("Dodaj lek lub suplement") } }
+        item { Button({ showAdd = true }, Modifier.testTag("add-med")) { Text("Dodaj lek (offline, bez AI)") } }
         item { Button({ showAddEvent = true }, Modifier.testTag("add-event")) { Text("Dodaj wydarzenie") } }
         item { Text("Plan", style = MaterialTheme.typography.titleMedium) }
         items(items, key = { doneKey(it) }) { item ->

@@ -45,9 +45,29 @@ class LlmTranslator(
         if (unknown.isNotEmpty()) return Parsed.Bad("nieznane znaczniki")
         val root = try { MiniJson.parse(raw.trim().removePrefix("```json").removePrefix("```").removeSuffix("```")) }
         catch (e: IllegalArgumentException) { return Parsed.Bad("zły format odpowiedzi") }
-        val list = ((root as? Map<*, *>)?.get("events") as? List<*>) ?: return Parsed.Bad("brak listy wydarzeń")
-        if (list.isEmpty() || list.size > maxEvents) return Parsed.Bad("zła liczba wydarzeń")
+        val obj = root as? Map<*, *> ?: return Parsed.Bad("brak listy wydarzeń")
+        val list = (obj["events"] as? List<*>) ?: emptyList<Any?>()
+        val meds = (obj["medications"] as? List<*>) ?: emptyList<Any?>()
+        if (obj["events"] == null && obj["medications"] == null) return Parsed.Bad("brak listy wydarzeń")
+        if (list.size + meds.size !in 1..maxEvents) return Parsed.Bad("zła liczba wydarzeń")
         val out = mutableListOf<Change>()
+        for (item in meds) {
+            val m = item as? Map<*, *> ?: return Parsed.Bad("zły wpis leku")
+            val name = redactor.reveal((m["name"] as? String)?.trim().orEmpty())
+            if (name.isBlank() || name.length > 80) return Parsed.Bad("zła nazwa leku")
+            val time = minutes(m["time"]) ?: return Parsed.Bad("zła godzina leku")
+            val daysRaw = m["days"]
+            val days: Set<DayOfWeek> = when {
+                daysRaw == null || daysRaw == "daily" -> DayOfWeek.entries.toSet()
+                daysRaw is List<*> -> daysRaw.map { d ->
+                    DayOfWeek.entries.firstOrNull { it.name == (d as? String)?.uppercase() } ?: return Parsed.Bad("zły dzień leku")
+                }.toSet()
+                else -> return Parsed.Bad("zły dzień leku")
+            }
+            if (days.isEmpty()) return Parsed.Bad("zły dzień leku")
+            val cat = if (m["supplement"] == true) Category.SUPLEMENTY else Category.LEKI
+            out += Change.AddMedication(newId(), Medication(newId(), name, cat, time, days))
+        }
         for (item in list) {
             val m = item as? Map<*, *> ?: return Parsed.Bad("zły wpis")
             val title = redactor.reveal((m["title"] as? String)?.trim().orEmpty())
@@ -85,7 +105,9 @@ class LlmTranslator(
         Odpowiedz WYŁĄCZNIE JSON-em w formacie:
         {"events":[{"title":"...","date":"RRRR-MM-DD","start":"HH:MM","end":"HH:MM","weekly":false}]}
         Dla zajęcia cyklicznego ustaw "weekly":true i podaj "weekday" (MONDAY..SUNDAY) zamiast "date".
-        Znaczniki typu LEK_1, WIZYTA_2 zostaw bez zmian. Nie wymyślaj leków ani godzin ich przyjmowania.
+        Leki i suplementy dodawaj tylko, gdy użytkownik wprost je podał (nazwa i godzina), do osobnej listy:
+        {"medications":[{"name":"...","time":"HH:MM","days":["MONDAY"],"supplement":false}]} ("days" pominięte = codziennie).
+        Nigdy nie wymyślaj leków ani godzin ich przyjmowania. Znaczniki typu LEK_1, WIZYTA_2 zostaw bez zmian.
         Jeśli brakuje godziny, zwróć {"events":[]}.
         Polecenie: $redacted
     """.trimIndent()

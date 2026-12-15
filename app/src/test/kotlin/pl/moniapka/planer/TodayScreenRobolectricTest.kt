@@ -76,6 +76,24 @@ class TodayScreenRobolectricTest {
         assertNull(saved)
     }
 
+    @Test fun komunikatOChmurzeTylkoPrzyWlaczonymAi() {
+        val on = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent { TodayScreen(data(), today, aiEnabled = on.value) }
+        rule.onNodeWithTag("cloud-notice").assertDoesNotExist()
+        on.value = true
+        rule.onNodeWithTag("cloud-notice").assertExists()
+    }
+
+    @Test fun przyciskDodajLekDzialaOfflineINiePytaModelu() {
+        val model = pl.moniapka.engine.TextTranslator { _, _, _, _ -> error("Dodaj lek nie może wołać modelu") }
+        var saved: Medication? = null
+        rule.setContent { TodayScreen(data(), today, aiEnabled = true, translator = model, onSaveMedication = { saved = it }, newMedicationId = { "id1" }) }
+        rule.onNodeWithTag("add-med").performClick()
+        rule.onNodeWithTag("med-name").performTextInput("Magnez")
+        rule.onNodeWithTag("med-save").performClick()
+        assertEquals("Magnez", saved!!.name) // zapis poszedł bez udziału translatora (inaczej test by się wywalił)
+    }
+
     @Test fun parsowanieGodziny() {
         assertEquals(8 * 60 + 30, parseTime("8:30"))
         assertEquals(0, parseTime("00:00"))

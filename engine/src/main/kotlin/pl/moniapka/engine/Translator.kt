@@ -8,8 +8,8 @@ import java.time.LocalDate
  * LLM (Gemini Nano, Gemini z własnym kluczem); każda implementacja zwraca zwykłe [Change],
  * a plan i tak układa solver. Domyślna implementacja ([RuleTranslator]) działa bez sieci.
  */
-interface TextTranslator {
-    fun translate(text: String, today: LocalDate, redactor: Redactor = Redactor(), newId: () -> String): TranslationResult
+fun interface TextTranslator {
+    fun translate(text: String, today: LocalDate, redactor: Redactor, newId: () -> String): TranslationResult
 }
 
 data class TranslationResult(val changes: List<Change>, val problem: String? = null)
