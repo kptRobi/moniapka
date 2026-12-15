@@ -67,17 +67,17 @@ class MainActivity : ComponentActivity() {
                 val day by vm.day.collectAsStateWithLifecycle()
                 val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
                 val data = day
-                var aiEnabled by remember { mutableStateOf(!AppModules.secrets(this@MainActivity).get().isNullOrBlank()) }
+                var aiEnabled by remember { mutableStateOf(AppModules.llmConfig(this@MainActivity) != null) }
                 val translator = remember(aiEnabled) { AppModules.translator(this@MainActivity) }
                 if (data != null) {
                     AppScreen(
                         data = data,
                         translator = translator,
                         aiEnabled = aiEnabled,
-                        onSaveAiKey = { k ->
+                        onSaveAiKey = { cfg ->
                             val store = AppModules.secrets(this@MainActivity)
-                            if (k == null) store.clear() else store.put(k)
-                            aiEnabled = k != null
+                            if (cfg == null) store.clear() else store.put(cfg.encode())
+                            aiEnabled = cfg != null
                         },
                         exactAlarmsAllowed = vm.canScheduleExact(),
                         onDone = vm::setDone,
@@ -106,28 +106,47 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AiSettingsDialog(enabled: Boolean, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
+private fun AiSettingsDialog(
+    enabled: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (pl.moniapka.planer.llm.LlmConfig?) -> Unit,
+) {
+    var provider by remember { mutableStateOf(pl.moniapka.planer.llm.LlmProvider.GEMINI) }
+    var model by remember { mutableStateOf(provider.defaultModel) }
     var key by remember { mutableStateOf("") }
     var consent by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Tryb zaawansowany: Gemini") },
+        title = { Text("Tryb zaawansowany: własny model AI") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Domyślnie wszystko dzieje się na telefonie. Po wpisaniu własnego klucza Gemini wysyłamy do Google " +
+                    "Domyślnie wszystko dzieje się na telefonie. Po wpisaniu własnego klucza wysyłamy do wybranego dostawcy " +
                         "tylko wpisany tekst, w którym nazwy leków i wizyt są zastąpione znacznikami (np. LEK_1). " +
-                        "Zdjęć i ekranów nie wysyłamy. Darmowy klucz oznacza, że Google może używać tych danych do rozwoju produktów.",
+                        "Zdjęć i ekranów nie wysyłamy. Warunki dostawcy (np. wykorzystanie danych przy darmowym kluczu) " +
+                        "sprawdź u niego.",
                 )
-                OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth().testTag("ai-key"), label = { Text("Klucz API Gemini") }, singleLine = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pl.moniapka.planer.llm.LlmProvider.entries.forEach { p ->
+                        FilterChip(
+                            p == provider, { provider = p; model = p.defaultModel }, { Text(p.label) },
+                            Modifier.testTag("ai-provider-${p.name}"),
+                        )
+                    }
+                }
+                OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth().testTag("ai-model"), label = { Text("Model") }, singleLine = true)
+                OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth().testTag("ai-key"), label = { Text("Klucz API") }, singleLine = true)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(consent, { consent = it }, Modifier.testTag("ai-consent"))
-                    Text("Rozumiem i zgadzam się na wysyłanie takiego tekstu do Google")
+                    Text("Rozumiem i zgadzam się na wysyłanie takiego tekstu do wybranego dostawcy")
                 }
             }
         },
         confirmButton = {
-            TextButton({ onSave(key.trim()) }, Modifier.testTag("ai-save"), enabled = consent && key.isNotBlank()) { Text("Włącz") }
+            TextButton(
+                { onSave(pl.moniapka.planer.llm.LlmConfig(provider, key.trim(), model.trim().ifBlank { provider.defaultModel })) },
+                Modifier.testTag("ai-save"), enabled = consent && key.isNotBlank(),
+            ) { Text("Włącz") }
         },
         dismissButton = {
             if (enabled) TextButton({ onSave(null) }, Modifier.testTag("ai-off")) { Text("Wyłącz i usuń klucz") }
@@ -152,7 +171,7 @@ fun AppScreen(
     onReject: (String) -> Unit = {},
     translator: pl.moniapka.engine.TextTranslator = remember { pl.moniapka.engine.RuleTranslator() },
     aiEnabled: Boolean = false,
-    onSaveAiKey: (String?) -> Unit = {},
+    onSaveAiKey: (pl.moniapka.planer.llm.LlmConfig?) -> Unit = {},
 ) {
     var tab by remember { mutableStateOf(0) }
     Column(Modifier.fillMaxSize()) {
@@ -257,7 +276,7 @@ fun TodayScreen(
     onReject: (String) -> Unit = {},
     translator: pl.moniapka.engine.TextTranslator = remember { pl.moniapka.engine.RuleTranslator() },
     aiEnabled: Boolean = false,
-    onSaveAiKey: (String?) -> Unit = {},
+    onSaveAiKey: (pl.moniapka.planer.llm.LlmConfig?) -> Unit = {},
 ) {
     val items = remember(data, today) { data.plan.forDay(today) }
     val meds = remember(data, today) { medicationsFor(today, data.medications) }
