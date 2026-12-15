@@ -22,6 +22,8 @@ sealed interface Change {
     data class AddWeekly(override val id: String, val event: WeeklyEvent) : Change
     data class AddGoal(override val id: String, val goal: Goal) : Change
     data class RemoveGoal(override val id: String, val goalId: String) : Change
+    /** Nowy lek lub suplement (nazwa, dni, godzina). Nazwę zawsze zatwierdza użytkownik, zanim lek trafi do planu i alarmów. */
+    data class AddMedication(override val id: String, val medication: Medication) : Change
 }
 
 /**
@@ -39,6 +41,7 @@ data class PlannerState(
     val events: List<FixedEvent>,
     val goals: List<Goal>,
     val weekly: List<WeeklyEvent> = emptyList(),
+    val medications: List<Medication> = emptyList(),
 )
 
 data class ApplyResult(val state: PlannerState, val skipped: List<Pair<Change, String>>)
@@ -51,6 +54,7 @@ fun applyChanges(state: PlannerState, changes: List<Change>): ApplyResult {
     var events = state.events
     var goals = state.goals
     var weekly = state.weekly
+    var medications = state.medications
     val skipped = mutableListOf<Pair<Change, String>>()
     for (c in changes) {
         when (c) {
@@ -84,12 +88,16 @@ fun applyChanges(state: PlannerState, changes: List<Change>): ApplyResult {
             is Change.AddGoal ->
                 if (goals.any { it.id == c.goal.id }) skipped += c to "Cel już istnieje"
                 else goals = goals + c.goal
+            is Change.AddMedication ->
+                if (c.medication.name.isBlank()) skipped += c to "Pusta nazwa leku"
+                else if (medications.any { it.id == c.medication.id }) skipped += c to "Lek już istnieje"
+                else medications = medications + c.medication
             is Change.RemoveGoal ->
                 if (goals.none { it.id == c.goalId }) skipped += c to "Nie ma takiego celu"
                 else goals = goals.filterNot { it.id == c.goalId }
         }
     }
-    return ApplyResult(PlannerState(events, goals, weekly), skipped)
+    return ApplyResult(PlannerState(events, goals, weekly, medications), skipped)
 }
 
 /** Pary wydarzeń, które nakładają się w czasie tego samego dnia (ostrzeżenie przed zatwierdzeniem). */
@@ -114,6 +122,11 @@ fun describe(change: Change, state: PlannerState): String = when (change) {
     is Change.RenameEvent -> "Zmień nazwę na: ${change.title}"
     is Change.AddWeekly -> "Dodaj co tydzień: ${change.event.title}, ${dayName(change.event.day)} ${formatMinute(change.event.start)}–${formatMinute(change.event.end)}"
     is Change.AddGoal -> "Nowy cel: ${change.goal.title}, ${change.goal.sessionsPerWeek}× w tygodniu"
+    is Change.AddMedication -> change.medication.let {
+        val kind = if (it.category == Category.SUPLEMENTY) "suplement" else "lek"
+        val days = if (it.days.size == 7) "codziennie" else it.days.sortedBy { d -> d.value }.joinToString(", ") { d -> dayName(d) }
+        "Dodaj $kind: ${it.name}, $days ${formatMinute(it.time)}"
+    }
     is Change.RemoveGoal -> "Usuń cel: ${state.goals.find { it.id == change.goalId }?.title ?: "?"}"
 }
 

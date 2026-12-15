@@ -49,7 +49,7 @@ class PlannerRepository(
             )
             DayData(
                 plan, meds.map { it.toModel() }, done.toSet(), proposals.map { it.toModel() },
-                PlannerState(fixed.map { it.toModel() }, goals.map { it.toModel() }, weekly),
+                PlannerState(fixed.map { it.toModel() }, goals.map { it.toModel() }, weekly, meds.map { it.toModel() }),
             )
         }
     }
@@ -68,7 +68,7 @@ class PlannerRepository(
         val proposal = dao.proposal(id)?.toModel() ?: return emptyList()
         val before = PlannerState(
             dao.fixedEventsOnce().map { it.toModel() }, dao.goalsOnce().map { it.toModel() },
-            dao.weeklyOnce().map { it.toModel() },
+            dao.weeklyOnce().map { it.toModel() }, dao.medicationsOnce().map { it.toModel() },
         )
         val result = applyChanges(before, proposal.changes.filter { it.id in accepted })
         (before.events.map { it.id } - result.state.events.map { it.id }.toSet()).forEach { dao.deleteFixedEvent(it) }
@@ -77,6 +77,9 @@ class PlannerRepository(
         result.state.weekly.forEach { dao.put(it.toEntity()) }
         result.state.events.forEach { dao.put(it.toEntity()) }
         result.state.goals.forEach { dao.put(it.toEntity()) }
+        (result.state.medications.map { it.id } - before.medications.map { it.id }.toSet()).forEach { id ->
+            result.state.medications.first { it.id == id }.let { dao.put(it.toEntity()) }
+        }
         dao.deleteProposal(id)
         return result.skipped.map { it.second }
     }

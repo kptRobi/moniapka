@@ -45,9 +45,19 @@ class ProposalFlowTest {
             Change.AddEvent("1", ev), Change.MoveEvent("2", "e1", day, hm(12), hm(13)),
             Change.RemoveEvent("3", "e1"), Change.AddGoal("4", goal), Change.RemoveGoal("5", "g1"),
             Change.RenameEvent("6", "e1", "Nowa"),
+            Change.AddMedication("8", pl.moniapka.engine.Medication("m", "Euthyrox", Category.LEKI, hm(7, 30), setOf(java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.FRIDAY), enabled = false)),
             Change.AddWeekly("7", pl.moniapka.engine.WeeklyEvent("w", "Joga", Category.SPORT, java.time.DayOfWeek.MONDAY, hm(18), hm(19))),
         )
         assertEquals(changes, ProposalCodec.decode(ProposalCodec.encode(changes)))
+    }
+
+    @Test fun lekZPropozycjiTrafiaDoBazyDopieroPoZatwierdzeniu() = runBlocking {
+        val med = pl.moniapka.engine.Medication("m", "Magnez", Category.SUPLEMENTY, hm(21), setOf(java.time.DayOfWeek.MONDAY))
+        repo.submitProposal(Proposal("p", "Tekst", listOf(Change.AddMedication("c1", med))))
+        assertTrue(repo.allMedications().isEmpty())
+        repo.approveProposal("p", setOf("c1"))
+        assertEquals(listOf(med), repo.allMedications())
+        assertEquals(listOf(med), repo.day(day).first().state.medications)
     }
 
     @Test fun propozycjaNieZmieniaPlanuDoZatwierdzenia() = runBlocking {

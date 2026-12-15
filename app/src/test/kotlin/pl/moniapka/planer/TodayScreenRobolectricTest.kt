@@ -55,23 +55,43 @@ class TodayScreenRobolectricTest {
     }
 
     @Test fun kluczGeminiWymagaZgodyIMoznaGoUsunac() {
-        var saved: String? = "nic"
-        var enabled = false
-        rule.setContent { TodayScreen(data(), today, aiEnabled = enabled, onSaveAiKey = { saved = it }) }
+        var saved: pl.moniapka.planer.llm.LlmConfig? = null
+        rule.setContent { TodayScreen(data(), today, aiEnabled = false, onSaveAiKey = { saved = it }) }
         rule.onNodeWithTag("ai-settings").performClick()
-        rule.onNodeWithTag("ai-key").performTextInput("AIza-test")
+        rule.onNodeWithTag("ai-provider-ANTHROPIC").performClick()
+        rule.onNodeWithTag("ai-key").performTextInput("sk-test")
         rule.onNodeWithTag("ai-save").assertIsNotEnabled() // bez zgody
         rule.onNodeWithTag("ai-consent").performClick()
         rule.onNodeWithTag("ai-save").assertIsEnabled().performClick()
-        assertEquals("AIza-test", saved)
+        assertEquals(pl.moniapka.planer.llm.LlmProvider.ANTHROPIC, saved!!.provider)
+        assertEquals("sk-test", saved!!.apiKey)
+        assertEquals(pl.moniapka.planer.llm.LlmProvider.ANTHROPIC.defaultModel, saved!!.model)
     }
 
     @Test fun wylaczenieAiUsuwaKlucz() {
-        var saved: String? = "x"
+        var saved: pl.moniapka.planer.llm.LlmConfig? = pl.moniapka.planer.llm.LlmConfig(pl.moniapka.planer.llm.LlmProvider.GEMINI, "x")
         rule.setContent { TodayScreen(data(), today, aiEnabled = true, onSaveAiKey = { saved = it }) }
         rule.onNodeWithTag("ai-settings").performClick()
         rule.onNodeWithTag("ai-off").performClick()
         assertNull(saved)
+    }
+
+    @Test fun komunikatOChmurzeTylkoPrzyWlaczonymAi() {
+        val on = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent { TodayScreen(data(), today, aiEnabled = on.value) }
+        rule.onNodeWithTag("cloud-notice").assertDoesNotExist()
+        on.value = true
+        rule.onNodeWithTag("cloud-notice").assertExists()
+    }
+
+    @Test fun przyciskDodajLekDzialaOfflineINiePytaModelu() {
+        val model = pl.moniapka.engine.TextTranslator { _, _, _, _ -> error("Dodaj lek nie może wołać modelu") }
+        var saved: Medication? = null
+        rule.setContent { TodayScreen(data(), today, aiEnabled = true, translator = model, onSaveMedication = { saved = it }, newMedicationId = { "id1" }) }
+        rule.onNodeWithTag("add-med").performClick()
+        rule.onNodeWithTag("med-name").performTextInput("Magnez")
+        rule.onNodeWithTag("med-save").performClick()
+        assertEquals("Magnez", saved!!.name) // zapis poszedł bez udziału translatora (inaczej test by się wywalił)
     }
 
     @Test fun parsowanieGodziny() {
