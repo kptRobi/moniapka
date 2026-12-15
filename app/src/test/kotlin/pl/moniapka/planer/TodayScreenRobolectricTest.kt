@@ -55,19 +55,21 @@ class TodayScreenRobolectricTest {
     }
 
     @Test fun kluczGeminiWymagaZgodyIMoznaGoUsunac() {
-        var saved: String? = "nic"
-        var enabled = false
-        rule.setContent { TodayScreen(data(), today, aiEnabled = enabled, onSaveAiKey = { saved = it }) }
+        var saved: pl.moniapka.planer.llm.LlmConfig? = null
+        rule.setContent { TodayScreen(data(), today, aiEnabled = false, onSaveAiKey = { saved = it }) }
         rule.onNodeWithTag("ai-settings").performClick()
-        rule.onNodeWithTag("ai-key").performTextInput("AIza-test")
+        rule.onNodeWithTag("ai-provider-ANTHROPIC").performClick()
+        rule.onNodeWithTag("ai-key").performTextInput("sk-test")
         rule.onNodeWithTag("ai-save").assertIsNotEnabled() // bez zgody
         rule.onNodeWithTag("ai-consent").performClick()
         rule.onNodeWithTag("ai-save").assertIsEnabled().performClick()
-        assertEquals("AIza-test", saved)
+        assertEquals(pl.moniapka.planer.llm.LlmProvider.ANTHROPIC, saved!!.provider)
+        assertEquals("sk-test", saved!!.apiKey)
+        assertEquals(pl.moniapka.planer.llm.LlmProvider.ANTHROPIC.defaultModel, saved!!.model)
     }
 
     @Test fun wylaczenieAiUsuwaKlucz() {
-        var saved: String? = "x"
+        var saved: pl.moniapka.planer.llm.LlmConfig? = pl.moniapka.planer.llm.LlmConfig(pl.moniapka.planer.llm.LlmProvider.GEMINI, "x")
         rule.setContent { TodayScreen(data(), today, aiEnabled = true, onSaveAiKey = { saved = it }) }
         rule.onNodeWithTag("ai-settings").performClick()
         rule.onNodeWithTag("ai-off").performClick()

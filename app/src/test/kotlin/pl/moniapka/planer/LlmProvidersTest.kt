@@ -16,16 +16,21 @@ import pl.moniapka.engine.Change
 import pl.moniapka.engine.LlmTranslator
 import pl.moniapka.engine.Redactor
 import pl.moniapka.engine.RuleTranslator
+import pl.moniapka.planer.llm.AnthropicModel
 import pl.moniapka.planer.llm.GeminiModel
+import pl.moniapka.planer.llm.LlmConfig
+import pl.moniapka.planer.llm.LlmProvider
+import pl.moniapka.planer.llm.OpenAiModel
 
 /** Prawdziwe zapytanie HTTP do lokalnego serwera udającego Gemini (bez sieci zewnętrznej). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class GeminiModelTest {
+class LlmProvidersTest {
     private lateinit var server: ServerSocket
     @Volatile private var status = 200
     @Volatile private var reply = ""
     @Volatile private var seenKey: String? = null
+    @Volatile private var headers = mapOf<String, String>()
     @Volatile private var seenPath: String? = null
     @Volatile private var seenBody = ""
 
@@ -44,12 +49,15 @@ class GeminiModelTest {
                     }
                     seenPath = line().split(" ").getOrNull(1)
                     var length = 0
+                    val hs = mutableMapOf<String, String>()
                     while (true) {
                         val h = line(); if (h.isEmpty()) break
                         val (k, v) = h.split(":", limit = 2).let { p -> p[0].trim().lowercase() to p.getOrElse(1) { "" }.trim() }
+                        hs[k] = v
                         if (k == "x-goog-api-key") seenKey = v
                         if (k == "content-length") length = v.toInt()
                     }
+                    headers = hs
                     seenBody = String(ByteArray(length).also { buf -> var n = 0; while (n < length) n += input.read(buf, n, length - n) })
                     val out = reply.toByteArray()
                     it.getOutputStream().apply {
@@ -96,5 +104,59 @@ class GeminiModelTest {
         val r = t.translate("jutro o 7 basen", LocalDate.of(2026, 12, 14), Redactor()) { java.util.UUID.randomUUID().toString() }
         assertEquals("Basen", (r.changes.single() as Change.AddEvent).event.title)
         assertTrue(r.problem != null)
+    }
+
+    @Test fun anthropicWysylaKluczINaglowekWersjiIOdczytujeTekst() {
+        reply = """{"content":[{"type":"text","text":"{\"events\":[]}"}]}"""
+        val out = AnthropicModel({ "sk-ant-1" }, "http://127.0.0.1:${server.localPort}", "claude-test").complete("Polecenie WIZYTA_1")
+        assertEquals("""{"events":[]}""", out)
+        assertEquals("/v1/messages", seenPath)
+        assertEquals("sk-ant-1", headers["x-api-key"])
+        assertEquals("2023-06-01", headers["anthropic-version"])
+        val body = JSONObject(seenBody)
+        assertEquals("claude-test", body.getString("model"))
+        assertTrue(seenBody.contains("WIZYTA_1"))
+    }
+
+    @Test fun openAiWysylaBearerIOdczytujeTekst() {
+        reply = """{"choices":[{"message":{"role":"assistant","content":"{\"events\":[]}"}}]}"""
+        val out = OpenAiModel({ "sk-oa-1" }, "http://127.0.0.1:${server.localPort}", "gpt-test").complete("x")
+        assertEquals("""{"events":[]}""", out)
+        assertEquals("/v1/chat/completions", seenPath)
+        assertEquals("Bearer sk-oa-1", headers["authorization"])
+        assertEquals("json_object", JSONObject(seenBody).getJSONObject("response_format").getString("type"))
+    }
+
+    @Test fun kazdyDostawcaPrzechodziTaSamaWalidacjeITenSamTlumacz() {
+        val answer = """{"events":[{"title":"Basen","date":"2026-12-15","start":"07:00","end":"08:00","weekly":false}]}"""
+        val replies = mapOf(
+            LlmProvider.GEMINI to envelope(answer),
+            LlmProvider.ANTHROPIC to JSONObject().put("content", org.json.JSONArray().put(JSONObject().put("text", answer))).toString(),
+            LlmProvider.OPENAI to JSONObject().put("choices", org.json.JSONArray().put(JSONObject().put("message", JSONObject().put("content", answer)))).toString(),
+        )
+        LlmProvider.entries.forEach { p ->
+            reply = replies.getValue(p)
+            val model = when (p) {
+                LlmProvider.GEMINI -> GeminiModel({ "k" }, "http://127.0.0.1:${server.localPort}")
+                LlmProvider.ANTHROPIC -> AnthropicModel({ "k" }, "http://127.0.0.1:${server.localPort}")
+                LlmProvider.OPENAI -> OpenAiModel({ "k" }, "http://127.0.0.1:${server.localPort}")
+            }
+            val r = LlmTranslator(model, RuleTranslator()).translate("jutro o 7 basen", LocalDate.of(2026, 12, 14), Redactor()) { java.util.UUID.randomUUID().toString() }
+            assertEquals(p.name, "Basen", (r.changes.single() as Change.AddEvent).event.title)
+        }
+    }
+
+    @Test fun konfiguracjaZapisujeSieIOdczytujeIObslugujeStareWpisy() {
+        val c = LlmConfig(LlmProvider.OPENAI, "sk-x", "gpt-inny")
+        assertEquals(c, LlmConfig.decode(c.encode()))
+        assertEquals(LlmProvider.OPENAI.defaultModel, LlmConfig.decode("""{"provider":"OPENAI","key":"k"}""")!!.model)
+        assertEquals(LlmConfig(LlmProvider.GEMINI, "AIza"), LlmConfig.decode("AIza")) // sam klucz = Gemini
+        assertEquals(null, LlmConfig.decode(null))
+        assertEquals(null, LlmConfig.decode("  "))
+        assertEquals(null, LlmConfig.decode("""{"provider":"NIEZNANY","key":"k"}"""))
+        assertEquals(null, LlmConfig.decode("""{"provider":"GEMINI","key":" "}"""))
+        assertTrue(c.create() is OpenAiModel)
+        assertTrue(LlmConfig(LlmProvider.ANTHROPIC, "k").create() is AnthropicModel)
+        assertTrue(LlmConfig(LlmProvider.GEMINI, "k").create() is GeminiModel)
     }
 }
