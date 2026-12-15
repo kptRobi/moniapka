@@ -3,7 +3,13 @@ package pl.moniapka.planer
 import android.content.Context
 import pl.moniapka.engine.ClassicSolver
 import pl.moniapka.engine.MedicationReminders
+import pl.moniapka.engine.LlmTranslator
 import pl.moniapka.engine.PlanSolver
+import pl.moniapka.engine.RuleTranslator
+import pl.moniapka.engine.TextTranslator
+import pl.moniapka.planer.data.KeystoreSecretStore
+import pl.moniapka.planer.data.SecretStore
+import pl.moniapka.planer.llm.GeminiModel
 import pl.moniapka.planer.data.EncryptedDatabase
 import pl.moniapka.planer.data.KeystoreKeyProvider
 import pl.moniapka.planer.data.PlannerDatabase
@@ -17,6 +23,18 @@ import pl.moniapka.planer.reminders.AlarmScheduler
  */
 object AppModules {
     val solver: PlanSolver = ClassicSolver
+
+    /** Magazyn klucza Gemini; testy podstawiają wersję w pamięci (Keystore jest natywny). */
+    var secretStoreFactory: (Context) -> SecretStore = { KeystoreSecretStore(it) }
+
+    fun secrets(context: Context): SecretStore = secretStoreFactory(context.applicationContext)
+
+    /** Reguły bez sieci, a gdy użytkownik świadomie wpisał własny klucz: Gemini z regułami jako zapasem. */
+    fun translator(context: Context): TextTranslator {
+        val store = secrets(context)
+        return if (store.get().isNullOrBlank()) RuleTranslator()
+        else LlmTranslator(GeminiModel({ store.get().orEmpty() }), RuleTranslator())
+    }
 
     fun reminders(context: Context): MedicationReminders = AlarmScheduler(context.applicationContext)
 

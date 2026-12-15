@@ -9,7 +9,7 @@ import java.time.LocalDate
  * a plan i tak układa solver. Domyślna implementacja ([RuleTranslator]) działa bez sieci.
  */
 interface TextTranslator {
-    fun translate(text: String, today: LocalDate, newId: () -> String): TranslationResult
+    fun translate(text: String, today: LocalDate, redactor: Redactor = Redactor(), newId: () -> String): TranslationResult
 }
 
 data class TranslationResult(val changes: List<Change>, val problem: String? = null)
@@ -31,7 +31,7 @@ class RuleTranslator : TextTranslator {
     private val plural = setOf("poniedziałki", "wtorki", "środy", "czwartki", "piątki", "soboty", "niedziele")
     private val time = Regex("""\b(\d{1,2})(?:[:.](\d{2}))?\b""")
 
-    override fun translate(text: String, today: LocalDate, newId: () -> String): TranslationResult {
+    override fun translate(text: String, today: LocalDate, redactor: Redactor, newId: () -> String): TranslationResult {
         val words = text.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (words.isEmpty()) return TranslationResult(emptyList(), "Wpisz, co dodać do planu.")
         var date: LocalDate? = null

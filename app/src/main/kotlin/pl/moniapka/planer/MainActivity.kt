@@ -38,6 +38,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -65,9 +67,18 @@ class MainActivity : ComponentActivity() {
                 val day by vm.day.collectAsStateWithLifecycle()
                 val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
                 val data = day
+                var aiEnabled by remember { mutableStateOf(!AppModules.secrets(this@MainActivity).get().isNullOrBlank()) }
+                val translator = remember(aiEnabled) { AppModules.translator(this@MainActivity) }
                 if (data != null) {
                     AppScreen(
                         data = data,
+                        translator = translator,
+                        aiEnabled = aiEnabled,
+                        onSaveAiKey = { k ->
+                            val store = AppModules.secrets(this@MainActivity)
+                            if (k == null) store.clear() else store.put(k)
+                            aiEnabled = k != null
+                        },
                         exactAlarmsAllowed = vm.canScheduleExact(),
                         onDone = vm::setDone,
                         onSaveMedication = {
@@ -94,6 +105,37 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@Composable
+private fun AiSettingsDialog(enabled: Boolean, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
+    var key by remember { mutableStateOf("") }
+    var consent by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Tryb zaawansowany: Gemini") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Domyślnie wszystko dzieje się na telefonie. Po wpisaniu własnego klucza Gemini wysyłamy do Google " +
+                        "tylko wpisany tekst, w którym nazwy leków i wizyt są zastąpione znacznikami (np. LEK_1). " +
+                        "Zdjęć i ekranów nie wysyłamy. Darmowy klucz oznacza, że Google może używać tych danych do rozwoju produktów.",
+                )
+                OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth().testTag("ai-key"), label = { Text("Klucz API Gemini") }, singleLine = true)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(consent, { consent = it }, Modifier.testTag("ai-consent"))
+                    Text("Rozumiem i zgadzam się na wysyłanie takiego tekstu do Google")
+                }
+            }
+        },
+        confirmButton = {
+            TextButton({ onSave(key.trim()) }, Modifier.testTag("ai-save"), enabled = consent && key.isNotBlank()) { Text("Włącz") }
+        },
+        dismissButton = {
+            if (enabled) TextButton({ onSave(null) }, Modifier.testTag("ai-off")) { Text("Wyłącz i usuń klucz") }
+            else TextButton(onDismiss) { Text("Anuluj") }
+        },
+    )
+}
+
 /** Dwie zakładki: Dziś i Tydzień. */
 @Composable
 fun AppScreen(
@@ -108,6 +150,9 @@ fun AppScreen(
     onPropose: (List<pl.moniapka.engine.Change>) -> Unit = {},
     onApprove: (String, Set<String>) -> Unit = { _, _ -> },
     onReject: (String) -> Unit = {},
+    translator: pl.moniapka.engine.TextTranslator = remember { pl.moniapka.engine.RuleTranslator() },
+    aiEnabled: Boolean = false,
+    onSaveAiKey: (String?) -> Unit = {},
 ) {
     var tab by remember { mutableStateOf(0) }
     Column(Modifier.fillMaxSize()) {
@@ -119,7 +164,7 @@ fun AppScreen(
             if (tab == 0) {
                 TodayScreen(
                     data, today, exactAlarmsAllowed, onDone, onSaveMedication, onDeleteMedication,
-                    newMedicationId, onAllowExactAlarms, onPropose, onApprove, onReject,
+                    newMedicationId, onAllowExactAlarms, onPropose, onApprove, onReject, translator, aiEnabled, onSaveAiKey,
                 )
             } else {
                 WeekScreen(data, today, onPropose, newMedicationId)
@@ -211,6 +256,8 @@ fun TodayScreen(
     onApprove: (String, Set<String>) -> Unit = { _, _ -> },
     onReject: (String) -> Unit = {},
     translator: pl.moniapka.engine.TextTranslator = remember { pl.moniapka.engine.RuleTranslator() },
+    aiEnabled: Boolean = false,
+    onSaveAiKey: (String?) -> Unit = {},
 ) {
     val items = remember(data, today) { data.plan.forDay(today) }
     val meds = remember(data, today) { medicationsFor(today, data.medications) }
@@ -230,19 +277,34 @@ fun TodayScreen(
         item {
             var text by remember { mutableStateOf("") }
             var problem by remember { mutableStateOf<String?>(null) }
+            var busy by remember { mutableStateOf(false) }
+            var showAi by remember { mutableStateOf(false) }
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 OutlinedTextField(
                     text, { text = it; problem = null }, Modifier.fillMaxWidth().testTag("nl-input"),
                     label = { Text("Napisz, co dodać (np. jutro o 15 wizyta u dentysty)") },
                     isError = problem != null, supportingText = { problem?.let { Text(it, Modifier.testTag("nl-problem")) } },
                 )
-                Button(
-                    {
-                        val r = translator.translate(text, today) { java.util.UUID.randomUUID().toString() }
-                        if (r.changes.isEmpty()) problem = r.problem else { onPropose(r.changes); text = "" }
-                    },
-                    Modifier.testTag("nl-send"),
-                ) { Text("Zaproponuj zmiany") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(
+                        {
+                            val input = text
+                            val redactor = pl.moniapka.engine.redactorFor(data.medications, data.state.events, data.state.weekly)
+                            busy = true
+                            scope.launch {
+                                val r = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    translator.translate(input, today, redactor) { java.util.UUID.randomUUID().toString() }
+                                }
+                                busy = false
+                                if (r.changes.isEmpty()) problem = r.problem else { onPropose(r.changes); text = ""; problem = r.problem }
+                            }
+                        },
+                        Modifier.testTag("nl-send"), enabled = !busy,
+                    ) { Text(if (busy) "Myślę…" else "Zaproponuj zmiany") }
+                    TextButton({ showAi = true }, Modifier.testTag("ai-settings")) { Text(if (aiEnabled) "AI: włączone" else "AI: wyłączone") }
+                }
+                if (showAi) AiSettingsDialog(aiEnabled, { showAi = false }) { onSaveAiKey(it); showAi = false }
             }
         }
         items(data.proposals, key = { it.id }) { p ->
