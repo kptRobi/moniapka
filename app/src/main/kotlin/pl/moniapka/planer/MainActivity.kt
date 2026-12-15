@@ -69,10 +69,24 @@ class MainActivity : ComponentActivity() {
                 val data = day
                 var aiEnabled by remember { mutableStateOf(AppModules.llmConfig(this@MainActivity) != null) }
                 val translator = remember(aiEnabled) { AppModules.translator(this@MainActivity) }
+                var shot by remember { mutableStateOf<ByteArray?>(null) }
+                val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+                    // Obraz czytamy do pamięci i nigdzie nie zapisujemy; limit chroni przed ogromnymi plikami.
+                    shot = uri?.let { u ->
+                        contentResolver.openInputStream(u)?.use { it.readBytes() }?.takeIf { it.size <= 20_000_000 }
+                    }
+                }
+                val screen = remember(aiEnabled, shot) {
+                    pl.moniapka.planer.screen.ScreenInput(
+                        shot, { picker.launch("image/*") }, { shot = null },
+                        AppModules.recognizerFactory(), AppModules.imageTranslator(this@MainActivity),
+                    )
+                }
                 if (data != null) {
                     AppScreen(
                         data = data,
                         translator = translator,
+                        screen = screen,
                         aiEnabled = aiEnabled,
                         onSaveAiKey = { cfg ->
                             val store = AppModules.secrets(this@MainActivity)
@@ -172,6 +186,7 @@ fun AppScreen(
     translator: pl.moniapka.engine.TextTranslator = remember { pl.moniapka.engine.RuleTranslator() },
     aiEnabled: Boolean = false,
     onSaveAiKey: (pl.moniapka.planer.llm.LlmConfig?) -> Unit = {},
+    screen: pl.moniapka.planer.screen.ScreenInput? = null,
 ) {
     var tab by remember { mutableStateOf(0) }
     Column(Modifier.fillMaxSize()) {
@@ -183,7 +198,7 @@ fun AppScreen(
             if (tab == 0) {
                 TodayScreen(
                     data, today, exactAlarmsAllowed, onDone, onSaveMedication, onDeleteMedication,
-                    newMedicationId, onAllowExactAlarms, onPropose, onApprove, onReject, translator, aiEnabled, onSaveAiKey,
+                    newMedicationId, onAllowExactAlarms, onPropose, onApprove, onReject, translator, aiEnabled, onSaveAiKey, screen,
                 )
             } else {
                 WeekScreen(data, today, onPropose, newMedicationId)
@@ -277,6 +292,7 @@ fun TodayScreen(
     translator: pl.moniapka.engine.TextTranslator = remember { pl.moniapka.engine.RuleTranslator() },
     aiEnabled: Boolean = false,
     onSaveAiKey: (pl.moniapka.planer.llm.LlmConfig?) -> Unit = {},
+    screen: pl.moniapka.planer.screen.ScreenInput? = null,
 ) {
     val items = remember(data, today) { data.plan.forDay(today) }
     val meds = remember(data, today) { medicationsFor(today, data.medications) }
@@ -321,6 +337,7 @@ fun TodayScreen(
                         },
                         Modifier.testTag("nl-send"), enabled = !busy,
                     ) { Text(if (busy) "Myślę…" else "Zaproponuj zmiany") }
+                    if (screen != null) TextButton({ screen.onPick() }, Modifier.testTag("pick-screenshot")) { Text("Zrzut ekranu") }
                     TextButton({ showAi = true }, Modifier.testTag("ai-settings")) { Text(if (aiEnabled) "AI: włączone" else "AI: wyłączone") }
                 }
                 if (aiEnabled) {
@@ -328,6 +345,13 @@ fun TodayScreen(
                         "Uwaga: AI włączone. Tekst wpisany powyżej, także nazwa leku, trafia do chmury wybranego dostawcy. " +
                             "Aby nic nie wychodziło z telefonu, użyj przycisku „Dodaj lek (offline, bez AI)”.",
                         Modifier.testTag("cloud-notice"), style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (screen != null && screen.image != null) {
+                    pl.moniapka.planer.screen.ScreenshotDialog(
+                        screen, screen.image, today,
+                        pl.moniapka.engine.redactorFor(data.medications, data.state.events, data.state.weekly),
+                        if (aiEnabled) translator else null, onPropose,
                     )
                 }
                 if (showAi) AiSettingsDialog(aiEnabled, { showAi = false }) { onSaveAiKey(it); showAi = false }

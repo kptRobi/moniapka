@@ -9,7 +9,10 @@ import pl.moniapka.engine.RuleTranslator
 import pl.moniapka.engine.TextTranslator
 import pl.moniapka.planer.data.KeystoreSecretStore
 import pl.moniapka.planer.data.SecretStore
+import pl.moniapka.engine.ImageTranslator
+import pl.moniapka.engine.TextRecognizer
 import pl.moniapka.planer.llm.LlmConfig
+import pl.moniapka.planer.screen.MlKitTextRecognizer
 import pl.moniapka.planer.data.EncryptedDatabase
 import pl.moniapka.planer.data.KeystoreKeyProvider
 import pl.moniapka.planer.data.PlannerDatabase
@@ -36,6 +39,13 @@ object AppModules {
         val config = llmConfig(context) ?: return RuleTranslator()
         return LlmTranslator(config.create(), RuleTranslator())
     }
+
+    /** OCR na telefonie; testy JVM podstawiają atrapę, bo ML Kit jest natywny. */
+    var recognizerFactory: () -> TextRecognizer = { MlKitTextRecognizer() }
+
+    /** Tłumacz obrazów (chmura) tylko wtedy, gdy użytkownik świadomie włączył własnego dostawcę. */
+    fun imageTranslator(context: Context): ImageTranslator? =
+        llmConfig(context)?.let { ImageTranslator(it.createVision()) }
 
     fun reminders(context: Context): MedicationReminders = AlarmScheduler(context.applicationContext)
 

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -31,11 +32,17 @@ class ScreenshotsTest {
         rule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
     }
 
+    /** Lista jest leniwa, a nad przyciskami są pole tekstowe i propozycje: przewijamy do elementu przed kliknięciem. */
+    private fun tap(tag: String) {
+        rule.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(hasTestTag(tag))
+        rule.onNodeWithTag(tag).performClick()
+    }
+
     @Test fun zrzutyGlownychEkranow() {
         waitFor("add-med")
         shot("1-dzis")
 
-        rule.onNodeWithTag("add-event").performClick()
+        tap("add-event")
         waitFor("ev-title")
         rule.onNodeWithTag("ev-title").performTextInput("Wizyta kontrolna")
         rule.onNodeWithTag("ev-save").performClick()
@@ -44,7 +51,7 @@ class ScreenshotsTest {
         }
         shot("2-propozycja-do-zatwierdzenia")
 
-        rule.onNodeWithTag("add-med").performClick()
+        tap("add-med")
         waitFor("med-name")
         rule.onNodeWithTag("med-name").performTextInput("Magnez")
         shot("3-dodawanie-leku-z-klawiatura")

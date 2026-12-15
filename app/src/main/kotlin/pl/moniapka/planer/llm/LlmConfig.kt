@@ -1,6 +1,7 @@
 package pl.moniapka.planer.llm
 
 import org.json.JSONObject
+import pl.moniapka.engine.ImageLanguageModel
 import pl.moniapka.engine.LanguageModel
 
 /**
@@ -18,11 +19,14 @@ enum class LlmProvider(val label: String, val defaultModel: String) {
 data class LlmConfig(val provider: LlmProvider, val apiKey: String, val model: String = provider.defaultModel) {
     fun encode(): String = JSONObject().put("provider", provider.name).put("key", apiKey).put("model", model).toString()
 
-    fun create(): LanguageModel = when (provider) {
+    /** Wszystkie adaptery umieją tekst i obraz; zwracamy ten sam obiekt jako oba interfejsy. */
+    fun createVision(): VisionModel = when (provider) {
         LlmProvider.GEMINI -> GeminiModel({ apiKey }, model = model)
         LlmProvider.ANTHROPIC -> AnthropicModel({ apiKey }, model = model)
         LlmProvider.OPENAI -> OpenAiModel({ apiKey }, model = model)
     }
+
+    fun create(): LanguageModel = createVision()
 
     companion object {
         /** Zwraca null dla pustego lub uszkodzonego wpisu; tekst bez JSON-a traktujemy jak sam klucz Gemini. */
@@ -39,3 +43,6 @@ data class LlmConfig(val provider: LlmProvider, val apiKey: String, val model: S
         }
     }
 }
+
+/** Adapter dostawcy rozumiejący tekst i obraz. */
+interface VisionModel : LanguageModel, ImageLanguageModel
