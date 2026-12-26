@@ -26,7 +26,7 @@ private fun requestJson(method: String, url: String, headers: Map<String, String
         val code = conn.responseCode
         if (code !in 200..299) {
             val raw = try { conn.errorStream?.use { String(it.readBytes(), Charsets.UTF_8) } } catch (e: Exception) { null }
-            throw LlmException(describeHttpError(code, raw, headers.values))
+            throw LlmException(describeHttpError(code, raw, headers.values), code)
         }
         return JSONObject(conn.inputStream.use { String(it.readBytes(), Charsets.UTF_8) })
     } finally {
@@ -35,7 +35,7 @@ private fun requestJson(method: String, url: String, headers: Map<String, String
 }
 
 /** Błąd dostawcy z opisem po polsku: kod HTTP i powód od dostawcy, bez klucza i bez treści wpisu użytkownika. */
-class LlmException(message: String) : Exception(message)
+class LlmException(message: String, val httpCode: Int? = null) : Exception(message)
 
 internal fun describeHttpError(code: Int, rawBody: String?, secrets: Collection<String>): String {
     val err = try { rawBody?.let { JSONObject(it).optJSONObject("error") } } catch (e: Exception) { null }
@@ -48,6 +48,7 @@ internal fun describeHttpError(code: Int, rawBody: String?, secrets: Collection<
         401, 403 -> "klucz odrzucony lub bez uprawnień do tego modelu"
         404 -> "nie ma takiego modelu (sprawdź nazwę modelu w ustawieniach AI)"
         429 -> "przekroczony limit zapytań lub darmowy limit dzienny"
+        503 -> "model przeciążony, spróbuj za chwilę albo wybierz inny model w ustawieniach AI"
         in 500..599 -> "usługa dostawcy chwilowo niedostępna, spróbuj za chwilę"
         else -> "nieoczekiwana odpowiedź"
     }

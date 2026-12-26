@@ -14,6 +14,8 @@ class GeminiModel(
     private val baseUrl: String = "https://generativelanguage.googleapis.com",
     private val model: String = LlmProvider.GEMINI.defaultModel,
     private val timeoutMs: Int = 45_000,
+    /** Przerwy między ponowieniami przy 503 (przeciążenie); oszczędnie, bo darmowy plan ma mały limit żądań. */
+    private val retryDelaysMs: List<Long> = listOf(1_000, 3_000),
 ) : VisionModel {
     override fun complete(prompt: String): String = request(JSONArray().put(JSONObject().put("text", prompt)))
 
@@ -31,8 +33,16 @@ class GeminiModel(
                 // Duży limit, bo modele z „myśleniem" wliczają je do limitu i przy małym urywają odpowiedź przed JSON-em.
                 JSONObject().put("responseMimeType", "application/json").put("temperature", 0).put("maxOutputTokens", 4096),
             )
-        val reply = postJson("$baseUrl/v1beta/models/$model:generateContent", mapOf("x-goog-api-key" to apiKey()), body, timeoutMs)
-        return extractText(reply)
+        var attempt = 0
+        while (true) {
+            try {
+                val reply = postJson("$baseUrl/v1beta/models/$model:generateContent", mapOf("x-goog-api-key" to apiKey()), body, timeoutMs)
+                return extractText(reply)
+            } catch (e: LlmException) {
+                if (e.httpCode != 503 || attempt >= retryDelaysMs.size) throw e
+                Thread.sleep(retryDelaysMs[attempt++])
+            }
+        }
     }
 
     companion object {

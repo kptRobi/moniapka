@@ -228,4 +228,21 @@ class LlmProvidersTest {
         reply = """{"data":[{"id":"gpt-4o-mini"},{"id":"whisper-1"}]}"""
         assertEquals(listOf("gpt-4o-mini"), pl.moniapka.planer.llm.ModelCatalog.list(LlmProvider.OPENAI, "k", base))
     }
+
+    @Test fun przeciazenie503JestPowtarzaneAPotemMowiPrzeciazony() {
+        status = 503; reply = """{"error":{"status":"UNAVAILABLE","message":"The model is overloaded."}}"""
+        val m = GeminiModel({ "k" }, "http://127.0.0.1:${server.localPort}", retryDelaysMs = listOf(0, 0))
+        val r = runCatching { m.complete("x") }
+        assertTrue(r.exceptionOrNull()!!.message!!.contains("przeciążony"))
+        val t = LlmTranslator(m, RuleTranslator()).translate("jutro o 7 basen", LocalDate.of(2026, 12, 14), Redactor()) { "id" }
+        assertEquals("Basen", (t.changes.single() as Change.AddEvent).event.title) // reguły przejmują
+        assertTrue(t.problem!!.contains("przeciążony"))
+    }
+
+    @Test fun po503KolejnaProbaMozeSieUdac() {
+        status = 503; reply = """{"error":{"status":"UNAVAILABLE","message":"x"}}"""
+        val m = GeminiModel({ "k" }, "http://127.0.0.1:${server.localPort}", retryDelaysMs = listOf(300))
+        Thread { Thread.sleep(150); status = 200; reply = envelope("""{"events":[]}""") }.start()
+        assertEquals("""{"events":[]}""", m.complete("x"))
+    }
 }
