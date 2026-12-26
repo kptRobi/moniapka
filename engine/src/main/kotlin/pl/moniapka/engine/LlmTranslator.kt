@@ -28,11 +28,13 @@ class LlmTranslator(
                 is LlmProtocol.Parsed.Bad -> r.why
             }
         } catch (e: Exception) {
-            "model niedostępny"
+            // Komunikat wyjątku opisuje błąd dostawcy (kod i powód), nigdy klucz ani wpisany tekst.
+            val why = if (e is java.io.IOException) "brak połączenia lub przekroczony czas" else e.message?.take(240)
+            if (why.isNullOrBlank()) "model niedostępny" else "model niedostępny, $why"
         }
         val r = fallback.translate(text, today, redactor, newId)
         return if (r.changes.isNotEmpty()) r.copy(problem = "Model: $failure. Użyto prostych reguł.")
-        else TranslationResult(emptyList(), r.problem ?: "Nie udało się zrozumieć tekstu ($failure).")
+        else TranslationResult(emptyList(), "Model: $failure." + (r.problem?.let { " Reguły: $it" } ?: ""))
     }
 }
 

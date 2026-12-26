@@ -181,4 +181,68 @@ class LlmProvidersTest {
         val o = JSONObject(seenBody).getJSONArray("messages").getJSONObject(0).getJSONArray("content").getJSONObject(1)
         assertEquals("data:image/jpeg;base64,$b64", o.getJSONObject("image_url").getString("url"))
     }
+
+    private fun translateProblem(): String? =
+        LlmTranslator(model("TAJNY-KLUCZ-123"), RuleTranslator())
+            .translate("cos niezrozumialego", LocalDate.of(2026, 12, 14), Redactor()) { "id" }.problem
+
+    @Test fun blad404PokazujeKodIPowodBezKlucza() {
+        status = 404
+        reply = """{"error":{"code":404,"status":"NOT_FOUND","message":"models/zly is not found. key TAJNY-KLUCZ-123"}}"""
+        val p = translateProblem()!!
+        assertTrue(p, p.contains("404") && p.contains("NOT_FOUND") && p.contains("nazwę modelu"))
+        assertFalse(p, p.contains("TAJNY-KLUCZ-123"))
+    }
+
+    @Test fun bledy403i429MajaPodpowiedz() {
+        status = 403; reply = """{"error":{"status":"PERMISSION_DENIED","message":"API key not valid"}}"""
+        assertTrue(translateProblem()!!.contains("klucz odrzucony"))
+        status = 429; reply = """{"error":{"status":"RESOURCE_EXHAUSTED","message":"quota"}}"""
+        assertTrue(translateProblem()!!.contains("limit"))
+    }
+
+    @Test fun pustaOdpowiedzZPowodemZakonczeniaIBlokada() {
+        reply = """{"candidates":[{"finishReason":"MAX_TOKENS","content":{"role":"model"}}]}"""
+        assertTrue(translateProblem()!!.contains("MAX_TOKENS"))
+        reply = """{"promptFeedback":{"blockReason":"SAFETY"}}"""
+        assertTrue(translateProblem()!!.contains("SAFETY"))
+    }
+
+    @Test fun czesciMyslenieSaPomijaneATekstSieSklada() {
+        reply = """{"candidates":[{"content":{"parts":[{"thought":true,"text":"hmm"},{"text":"{\"events\""},{"text":":[]}"}]}}]}"""
+        assertEquals("""{"events":[]}""", model().complete("x"))
+    }
+
+    @Test fun listaModeliGeminiBierzeTylkoTeZGenerateContent() {
+        reply = """{"models":[{"name":"models/gemini-3.8-flash","supportedGenerationMethods":["generateContent"]},{"name":"models/embed-1","supportedGenerationMethods":["embedContent"]}]}"""
+        val r = pl.moniapka.planer.llm.ModelCatalog.list(LlmProvider.GEMINI, "KLUCZ-1", "http://127.0.0.1:${server.localPort}")
+        assertEquals(listOf("gemini-3.8-flash"), r)
+        assertEquals("KLUCZ-1", seenKey)
+        assertTrue(seenPath!!.startsWith("/v1beta/models"))
+    }
+
+    @Test fun listaModeliClaudeIOpenAi() {
+        val base = "http://127.0.0.1:${server.localPort}"
+        reply = """{"data":[{"id":"claude-b"},{"id":"claude-a"}]}"""
+        assertEquals(listOf("claude-a", "claude-b"), pl.moniapka.planer.llm.ModelCatalog.list(LlmProvider.ANTHROPIC, "k", base))
+        reply = """{"data":[{"id":"gpt-4o-mini"},{"id":"whisper-1"}]}"""
+        assertEquals(listOf("gpt-4o-mini"), pl.moniapka.planer.llm.ModelCatalog.list(LlmProvider.OPENAI, "k", base))
+    }
+
+    @Test fun przeciazenie503JestPowtarzaneAPotemMowiPrzeciazony() {
+        status = 503; reply = """{"error":{"status":"UNAVAILABLE","message":"The model is overloaded."}}"""
+        val m = GeminiModel({ "k" }, "http://127.0.0.1:${server.localPort}", retryDelaysMs = listOf(0, 0))
+        val r = runCatching { m.complete("x") }
+        assertTrue(r.exceptionOrNull()!!.message!!.contains("przeciążony"))
+        val t = LlmTranslator(m, RuleTranslator()).translate("jutro o 7 basen", LocalDate.of(2026, 12, 14), Redactor()) { "id" }
+        assertEquals("Basen", (t.changes.single() as Change.AddEvent).event.title) // reguły przejmują
+        assertTrue(t.problem!!.contains("przeciążony"))
+    }
+
+    @Test fun po503KolejnaProbaMozeSieUdac() {
+        status = 503; reply = """{"error":{"status":"UNAVAILABLE","message":"x"}}"""
+        val m = GeminiModel({ "k" }, "http://127.0.0.1:${server.localPort}", retryDelaysMs = listOf(300))
+        Thread { Thread.sleep(150); status = 200; reply = envelope("""{"events":[]}""") }.start()
+        assertEquals("""{"events":[]}""", m.complete("x"))
+    }
 }

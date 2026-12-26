@@ -10,7 +10,7 @@ import pl.moniapka.engine.LanguageModel
  * Domyślne nazwy modeli można zmienić w ustawieniach, bo dostawcy je wymieniają.
  */
 enum class LlmProvider(val label: String, val defaultModel: String) {
-    GEMINI("Gemini", "gemini-flash-latest"),
+    GEMINI("Gemini", "gemini-3.8-flash"),
     ANTHROPIC("Claude", "claude-haiku-5-5"),
     OPENAI("OpenAI", "gpt-4o-mini"),
 }
