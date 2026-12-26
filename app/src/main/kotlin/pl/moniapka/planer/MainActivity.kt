@@ -38,6 +38,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
@@ -120,15 +122,20 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AiSettingsDialog(
+internal fun AiSettingsDialog(
     enabled: Boolean,
     onDismiss: () -> Unit,
     onSave: (pl.moniapka.planer.llm.LlmConfig?) -> Unit,
+    listModels: (pl.moniapka.planer.llm.LlmProvider, String) -> List<String> = { p, k -> pl.moniapka.planer.llm.ModelCatalog.list(p, k) },
 ) {
     var provider by remember { mutableStateOf(pl.moniapka.planer.llm.LlmProvider.GEMINI) }
     var model by remember { mutableStateOf(provider.defaultModel) }
     var key by remember { mutableStateOf("") }
     var consent by remember { mutableStateOf(false) }
+    var models by remember { mutableStateOf<List<String>?>(null) }
+    var listProblem by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Tryb zaawansowany: własny model AI") },
@@ -143,13 +150,51 @@ private fun AiSettingsDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pl.moniapka.planer.llm.LlmProvider.entries.forEach { p ->
                         FilterChip(
-                            p == provider, { provider = p; model = p.defaultModel }, { Text(p.label) },
+                            p == provider, { provider = p; model = p.defaultModel; models = null; listProblem = null }, { Text(p.label) },
                             Modifier.testTag("ai-provider-${p.name}"),
                         )
                     }
                 }
-                OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth().testTag("ai-model"), label = { Text("Model") }, singleLine = true)
-                OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth().testTag("ai-key"), label = { Text("Klucz API") }, singleLine = true)
+                OutlinedTextField(key, { key = it; models = null }, Modifier.fillMaxWidth().testTag("ai-key"), label = { Text("Klucz API") }, singleLine = true)
+                TextButton(
+                    {
+                        loading = true; listProblem = null
+                        val k = key.trim(); val p = provider
+                        scope.launch {
+                            try {
+                                models = withContext(kotlinx.coroutines.Dispatchers.IO) { listModels(p, k) }
+                                if (models.isNullOrEmpty()) listProblem = "Dostawca nie zwrócił żadnych modeli dla tego klucza."
+                            } catch (e: Exception) {
+                                models = null
+                                listProblem = if (e is java.io.IOException) "Brak połączenia z dostawcą." else (e.message ?: "Nie udało się pobrać listy.")
+                            }
+                            loading = false
+                        }
+                    },
+                    Modifier.testTag("ai-list-models"), enabled = key.isNotBlank() && !loading,
+                ) { Text(if (loading) "Pobieram…" else "Pobierz listę modeli dla tego klucza") }
+                listProblem?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ai-list-problem")) }
+                models?.takeIf { it.isNotEmpty() }?.let { list ->
+                    Text("Wybierz model z listy dostawcy:")
+                    Column(Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState())) {
+                        list.forEach { m ->
+                            TextButton({ model = m }, Modifier.testTag("ai-model-$m")) {
+                                Text(if (m == model) "✓ $m" else m)
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    model, { model = it }, Modifier.fillMaxWidth().testTag("ai-model"), label = { Text("Model") }, singleLine = true,
+                    isError = models != null && model.trim() !in models!!,
+                    supportingText = {
+                        Text(
+                            if (models != null && model.trim() !in models!!) "Dostawca nie ma takiego modelu. Wybierz z listy albo zostaw domyślny."
+                            else "Nazwa musi być dokładnie taka jak u dostawcy. Najlepiej zostaw domyślną albo wybierz z listy.",
+                            Modifier.testTag("ai-model-hint"),
+                        )
+                    },
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(consent, { consent = it }, Modifier.testTag("ai-consent"))
                     Text("Rozumiem i zgadzam się na wysyłanie takiego tekstu do wybranego dostawcy")
@@ -159,7 +204,7 @@ private fun AiSettingsDialog(
         confirmButton = {
             TextButton(
                 { onSave(pl.moniapka.planer.llm.LlmConfig(provider, key.trim(), model.trim().ifBlank { provider.defaultModel })) },
-                Modifier.testTag("ai-save"), enabled = consent && key.isNotBlank(),
+                Modifier.testTag("ai-save"), enabled = consent && key.isNotBlank() && model.isNotBlank(),
             ) { Text("Włącz") }
         },
         dismissButton = {
@@ -354,7 +399,7 @@ fun TodayScreen(
                         if (aiEnabled) translator else null, onPropose,
                     )
                 }
-                if (showAi) AiSettingsDialog(aiEnabled, { showAi = false }) { onSaveAiKey(it); showAi = false }
+                if (showAi) AiSettingsDialog(aiEnabled, { showAi = false }, onSave = { onSaveAiKey(it); showAi = false })
             }
         }
         items(data.proposals, key = { it.id }) { p ->

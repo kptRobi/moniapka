@@ -1,5 +1,7 @@
 package pl.moniapka.planer
 
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -61,11 +63,29 @@ class TodayScreenRobolectricTest {
         rule.onNodeWithTag("ai-provider-ANTHROPIC").performClick()
         rule.onNodeWithTag("ai-key").performTextInput("sk-test")
         rule.onNodeWithTag("ai-save").assertIsNotEnabled() // bez zgody
-        rule.onNodeWithTag("ai-consent").performClick()
+        rule.onNodeWithTag("ai-consent").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         rule.onNodeWithTag("ai-save").assertIsEnabled().performClick()
         assertEquals(pl.moniapka.planer.llm.LlmProvider.ANTHROPIC, saved!!.provider)
         assertEquals("sk-test", saved!!.apiKey)
         assertEquals(pl.moniapka.planer.llm.LlmProvider.ANTHROPIC.defaultModel, saved!!.model)
+    }
+
+    @Test fun listaModeliZKluczaPozwalaWybracIOstrzegaPrzedZlaNazwa() {
+        var saved: pl.moniapka.planer.llm.LlmConfig? = null
+        rule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                AiSettingsDialog(false, {}, { saved = it }, listModels = { _, _ -> listOf("gemini-3.8-flash", "gemini-x") })
+            }
+        }
+        rule.onNodeWithTag("ai-key").performTextInput("k")
+        rule.onNodeWithTag("ai-list-models").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("ai-model-gemini-x").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("ai-model").performTextReplacement("wymyslona")
+        rule.onNodeWithTag("ai-model-hint", useUnmergedTree = true).assertTextContains("nie ma takiego modelu", substring = true, ignoreCase = true)
+        rule.onNodeWithTag("ai-model-gemini-x").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        rule.onNodeWithTag("ai-consent").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        rule.onNodeWithTag("ai-save").performClick()
+        assertEquals("gemini-x", saved!!.model)
     }
 
     @Test fun wylaczenieAiUsuwaKlucz() {

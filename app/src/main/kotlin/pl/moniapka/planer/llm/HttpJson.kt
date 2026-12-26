@@ -5,16 +5,24 @@ import java.net.URL
 import org.json.JSONObject
 
 /** Wspólne wywołanie REST dla adapterów dostawców: POST z JSON-em, błąd przy kodzie spoza 2xx. */
-internal fun postJson(url: String, headers: Map<String, String>, body: JSONObject, timeoutMs: Int): JSONObject {
+internal fun postJson(url: String, headers: Map<String, String>, body: JSONObject, timeoutMs: Int): JSONObject =
+    requestJson("POST", url, headers, body, timeoutMs)
+
+internal fun getJson(url: String, headers: Map<String, String>, timeoutMs: Int): JSONObject =
+    requestJson("GET", url, headers, null, timeoutMs)
+
+private fun requestJson(method: String, url: String, headers: Map<String, String>, body: JSONObject?, timeoutMs: Int): JSONObject {
     val conn = URL(url).openConnection() as HttpURLConnection
     try {
-        conn.requestMethod = "POST"
+        conn.requestMethod = method
         conn.connectTimeout = timeoutMs
         conn.readTimeout = timeoutMs
-        conn.doOutput = true
         conn.setRequestProperty("Content-Type", "application/json")
         headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
-        conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+        if (body != null) {
+            conn.doOutput = true
+            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+        }
         val code = conn.responseCode
         if (code !in 200..299) {
             val raw = try { conn.errorStream?.use { String(it.readBytes(), Charsets.UTF_8) } } catch (e: Exception) { null }

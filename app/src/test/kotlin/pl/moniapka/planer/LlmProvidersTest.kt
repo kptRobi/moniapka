@@ -212,4 +212,20 @@ class LlmProvidersTest {
         reply = """{"candidates":[{"content":{"parts":[{"thought":true,"text":"hmm"},{"text":"{\"events\""},{"text":":[]}"}]}}]}"""
         assertEquals("""{"events":[]}""", model().complete("x"))
     }
+
+    @Test fun listaModeliGeminiBierzeTylkoTeZGenerateContent() {
+        reply = """{"models":[{"name":"models/gemini-3.8-flash","supportedGenerationMethods":["generateContent"]},{"name":"models/embed-1","supportedGenerationMethods":["embedContent"]}]}"""
+        val r = pl.moniapka.planer.llm.ModelCatalog.list(LlmProvider.GEMINI, "KLUCZ-1", "http://127.0.0.1:${server.localPort}")
+        assertEquals(listOf("gemini-3.8-flash"), r)
+        assertEquals("KLUCZ-1", seenKey)
+        assertTrue(seenPath!!.startsWith("/v1beta/models"))
+    }
+
+    @Test fun listaModeliClaudeIOpenAi() {
+        val base = "http://127.0.0.1:${server.localPort}"
+        reply = """{"data":[{"id":"claude-b"},{"id":"claude-a"}]}"""
+        assertEquals(listOf("claude-a", "claude-b"), pl.moniapka.planer.llm.ModelCatalog.list(LlmProvider.ANTHROPIC, "k", base))
+        reply = """{"data":[{"id":"gpt-4o-mini"},{"id":"whisper-1"}]}"""
+        assertEquals(listOf("gpt-4o-mini"), pl.moniapka.planer.llm.ModelCatalog.list(LlmProvider.OPENAI, "k", base))
+    }
 }
