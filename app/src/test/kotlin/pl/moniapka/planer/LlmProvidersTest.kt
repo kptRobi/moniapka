@@ -181,4 +181,35 @@ class LlmProvidersTest {
         val o = JSONObject(seenBody).getJSONArray("messages").getJSONObject(0).getJSONArray("content").getJSONObject(1)
         assertEquals("data:image/jpeg;base64,$b64", o.getJSONObject("image_url").getString("url"))
     }
+
+    private fun translateProblem(): String? =
+        LlmTranslator(model("TAJNY-KLUCZ-123"), RuleTranslator())
+            .translate("cos niezrozumialego", LocalDate.of(2026, 12, 14), Redactor()) { "id" }.problem
+
+    @Test fun blad404PokazujeKodIPowodBezKlucza() {
+        status = 404
+        reply = """{"error":{"code":404,"status":"NOT_FOUND","message":"models/zly is not found. key TAJNY-KLUCZ-123"}}"""
+        val p = translateProblem()!!
+        assertTrue(p, p.contains("404") && p.contains("NOT_FOUND") && p.contains("nazwę modelu"))
+        assertFalse(p, p.contains("TAJNY-KLUCZ-123"))
+    }
+
+    @Test fun bledy403i429MajaPodpowiedz() {
+        status = 403; reply = """{"error":{"status":"PERMISSION_DENIED","message":"API key not valid"}}"""
+        assertTrue(translateProblem()!!.contains("klucz odrzucony"))
+        status = 429; reply = """{"error":{"status":"RESOURCE_EXHAUSTED","message":"quota"}}"""
+        assertTrue(translateProblem()!!.contains("limit"))
+    }
+
+    @Test fun pustaOdpowiedzZPowodemZakonczeniaIBlokada() {
+        reply = """{"candidates":[{"finishReason":"MAX_TOKENS","content":{"role":"model"}}]}"""
+        assertTrue(translateProblem()!!.contains("MAX_TOKENS"))
+        reply = """{"promptFeedback":{"blockReason":"SAFETY"}}"""
+        assertTrue(translateProblem()!!.contains("SAFETY"))
+    }
+
+    @Test fun czesciMyslenieSaPomijaneATekstSieSklada() {
+        reply = """{"candidates":[{"content":{"parts":[{"thought":true,"text":"hmm"},{"text":"{\"events\""},{"text":":[]}"}]}}]}"""
+        assertEquals("""{"events":[]}""", model().complete("x"))
+    }
 }

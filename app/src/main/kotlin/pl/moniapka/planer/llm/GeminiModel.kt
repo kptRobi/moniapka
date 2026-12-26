@@ -13,7 +13,7 @@ class GeminiModel(
     private val apiKey: () -> String,
     private val baseUrl: String = "https://generativelanguage.googleapis.com",
     private val model: String = LlmProvider.GEMINI.defaultModel,
-    private val timeoutMs: Int = 15_000,
+    private val timeoutMs: Int = 45_000,
 ) : VisionModel {
     override fun complete(prompt: String): String = request(JSONArray().put(JSONObject().put("text", prompt)))
 
@@ -26,10 +26,35 @@ class GeminiModel(
     private fun request(parts: JSONArray): String {
         val body = JSONObject()
             .put("contents", JSONArray().put(JSONObject().put("parts", parts)))
-            .put("generationConfig", JSONObject().put("responseMimeType", "application/json").put("temperature", 0))
+            .put(
+                "generationConfig",
+                // Duży limit, bo modele z „myśleniem" wliczają je do limitu i przy małym urywają odpowiedź przed JSON-em.
+                JSONObject().put("responseMimeType", "application/json").put("temperature", 0).put("maxOutputTokens", 4096),
+            )
         val reply = postJson("$baseUrl/v1beta/models/$model:generateContent", mapOf("x-goog-api-key" to apiKey()), body, timeoutMs)
-        return reply.getJSONArray("candidates").getJSONObject(0)
-            .getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
+        return extractText(reply)
+    }
+
+    companion object {
+        /** Składa tekst odpowiedzi z części niebędących „myślami"; brak tekstu to czytelny błąd z powodem od Google. */
+        internal fun extractText(reply: JSONObject): String {
+            reply.optJSONObject("promptFeedback")?.optString("blockReason")?.takeIf { it.isNotEmpty() }
+                ?.let { throw LlmException("Google zablokował zapytanie ($it)") }
+            val cand = reply.optJSONArray("candidates")?.optJSONObject(0)
+                ?: throw LlmException("pusta odpowiedź Google (brak kandydatów)")
+            val parts = cand.optJSONObject("content")?.optJSONArray("parts")
+            val text = buildString {
+                for (i in 0 until (parts?.length() ?: 0)) {
+                    val part = parts!!.getJSONObject(i)
+                    if (!part.optBoolean("thought", false)) append(part.optString("text"))
+                }
+            }
+            if (text.isBlank()) {
+                val why = cand.optString("finishReason").ifEmpty { "nieznany" }
+                throw LlmException("pusta odpowiedź Google (powód zakończenia: $why" + if (why == "MAX_TOKENS") ", model zużył limit na myślenie)" else ")")
+            }
+            return text
+        }
     }
 }
 
@@ -38,7 +63,7 @@ class AnthropicModel(
     private val apiKey: () -> String,
     private val baseUrl: String = "https://api.anthropic.com",
     private val model: String = LlmProvider.ANTHROPIC.defaultModel,
-    private val timeoutMs: Int = 15_000,
+    private val timeoutMs: Int = 45_000,
 ) : VisionModel {
     override fun complete(prompt: String): String = request(prompt as Any)
 
@@ -67,7 +92,7 @@ class OpenAiModel(
     private val apiKey: () -> String,
     private val baseUrl: String = "https://api.openai.com",
     private val model: String = LlmProvider.OPENAI.defaultModel,
-    private val timeoutMs: Int = 15_000,
+    private val timeoutMs: Int = 45_000,
 ) : VisionModel {
     override fun complete(prompt: String): String = request(prompt as Any)
 
