@@ -298,6 +298,7 @@ fun TodayScreen(
     val meds = remember(data, today) { medicationsFor(today, data.medications) }
     var showAdd by remember { mutableStateOf(false) }
     var showAddEvent by remember { mutableStateOf(false) }
+    var editingMed by remember { mutableStateOf<Medication?>(null) }
     var editing by remember { mutableStateOf<PlanItem?>(null) }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text("Dziś", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("title")) }
@@ -321,7 +322,11 @@ fun TodayScreen(
                     label = { Text("Napisz, co dodać (np. jutro o 15 wizyta u dentysty)") },
                     isError = problem != null, supportingText = { problem?.let { Text(it, Modifier.testTag("nl-problem")) } },
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
                     Button(
                         {
                             val input = text
@@ -357,6 +362,13 @@ fun TodayScreen(
                 if (showAi) AiSettingsDialog(aiEnabled, { showAi = false }) { onSaveAiKey(it); showAi = false }
             }
         }
+        item {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ showAddEvent = true }, Modifier.testTag("add-event")) { Text("Dodaj wydarzenie") }
+                Button({ showAdd = true }, Modifier.testTag("add-med")) { Text("Dodaj lek (offline, bez AI)") }
+            }
+        }
         items(data.proposals, key = { it.id }) { p ->
             ProposalCard(p, data.state, onApprove, onReject)
         }
@@ -369,12 +381,11 @@ fun TodayScreen(
                         Modifier.testTag("check-${med.id}"),
                     )
                     Text("${formatMinute(med.time)}  ${med.name}", Modifier.weight(1f))
+                    TextButton({ editingMed = med }, Modifier.testTag("edit-med-${med.id}")) { Text("Edytuj") }
                     TextButton({ onDeleteMedication(med) }, Modifier.testTag("delete-${med.id}")) { Text("Usuń") }
                 }
             }
         }
-        item { Button({ showAdd = true }, Modifier.testTag("add-med")) { Text("Dodaj lek (offline, bez AI)") } }
-        item { Button({ showAddEvent = true }, Modifier.testTag("add-event")) { Text("Dodaj wydarzenie") } }
         item { Text("Plan", style = MaterialTheme.typography.titleMedium) }
         items(items, key = { doneKey(it) }) { item ->
             PlanRow(
@@ -401,10 +412,21 @@ fun TodayScreen(
     }
     if (showAdd) {
         AddMedicationDialog(
+            initial = null,
             onDismiss = { showAdd = false },
             onSave = { name, time, days, category ->
                 onSaveMedication(Medication(newMedicationId(), name, category, time, days))
                 showAdd = false
+            },
+        )
+    }
+    editingMed?.let { m ->
+        AddMedicationDialog(
+            initial = m,
+            onDismiss = { editingMed = null },
+            onSave = { name, time, days, category ->
+                onSaveMedication(m.copy(name = name, time = time, days = days, category = category))
+                editingMed = null
             },
         )
     }
@@ -428,7 +450,37 @@ private fun PlanRow(
         } else {
             Checkbox(checked, onChecked, Modifier.testTag("check-${item.sourceId}"))
         }
-        Text("${formatMinute(item.start)}–${formatMinute(item.end)}  ${item.title}" + if (recurring) " ⟳" else "")
+        Text("${formatMinute(item.start)}–${formatMinute(item.end)}  ${item.title}" + if (recurring) " ⟳" else "", Modifier.weight(1f))
+        if (editable) TextButton(onEdit, Modifier.testTag("edit-btn-${item.sourceId}")) { Text("Edytuj") }
+    }
+}
+
+/** Parsuje datę RRRR-MM-DD; null dla błędnej. */
+fun parseDate(text: String): java.time.LocalDate? = try { java.time.LocalDate.parse(text.trim()) } catch (e: Exception) { null }
+
+private fun dayNameShort(d: DayOfWeek) = d.getDisplayName(TextStyle.SHORT, Locale("pl"))
+
+/**
+ * Wybór dnia: pole z datą (RRRR-MM-DD) i skróty na najbliższe 14 dni (dwa tygodnie od [from]).
+ * Chipy są w wierszach po 4, bo FlowRow nie działa w AlertDialog.
+ */
+@Composable
+private fun DatePicker(from: java.time.LocalDate, value: String, onChange: (String) -> Unit, tag: String) {
+    val chosen = parseDate(value)
+    OutlinedTextField(
+        value, onChange, label = { Text("Data (RRRR-MM-DD)") }, isError = chosen == null,
+        singleLine = true, modifier = Modifier.testTag(tag),
+    )
+    (0L..13L).map { from.plusDays(it) }.chunked(4).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            row.forEach { d ->
+                FilterChip(
+                    chosen == d, { onChange(d.toString()) },
+                    { Text("${dayNameShort(d.dayOfWeek)} ${d.dayOfMonth}.${d.monthValue}") },
+                    Modifier.testTag("$tag-$d"),
+                )
+            }
+        }
     }
 }
 
@@ -443,18 +495,19 @@ fun parseTime(text: String): Int? {
 
 @Composable
 private fun AddMedicationDialog(
+    initial: Medication?,
     onDismiss: () -> Unit,
     onSave: (String, Int, Set<DayOfWeek>, Category) -> Unit,
 ) {
-    var name by remember { mutableStateOf("") }
-    var time by remember { mutableStateOf("08:00") }
-    var days by remember { mutableStateOf(DayOfWeek.entries.toSet()) }
-    var supplement by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf(initial?.name ?: "") }
+    var time by remember { mutableStateOf(initial?.let { formatMinute(it.time) } ?: "08:00") }
+    var days by remember { mutableStateOf(initial?.days ?: DayOfWeek.entries.toSet()) }
+    var supplement by remember { mutableStateOf(initial?.category == Category.SUPLEMENTY) }
     val parsed = parseTime(time)
     val valid = name.isNotBlank() && parsed != null && days.isNotEmpty()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nowy lek lub suplement") },
+        title = { Text(if (initial == null) "Nowy lek lub suplement" else "Edytuj lek lub suplement") },
         text = {
             Column(
                 Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
@@ -535,23 +588,26 @@ private fun AddEventDialog(
     var start by remember { mutableStateOf("09:00") }
     var end by remember { mutableStateOf("10:00") }
     var weekly by remember { mutableStateOf(false) }
+    var dateText by remember { mutableStateOf(today.toString()) }
+    val date = parseDate(dateText)
     val s = parseTime(start)
     val e = parseTime(end)
-    val valid = title.isNotBlank() && s != null && e != null && s < e
+    val valid = title.isNotBlank() && s != null && e != null && s < e && date != null
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nowe wydarzenie (dziś)") },
+        title = { Text("Nowe wydarzenie") },
         text = {
             Column(
                 Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedTextField(title, { title = it }, label = { Text("Nazwa") }, modifier = Modifier.testTag("ev-title"))
+                DatePicker(today, dateText, { dateText = it }, "ev-date")
                 OutlinedTextField(start, { start = it }, label = { Text("Od (GG:MM)") }, isError = s == null, modifier = Modifier.testTag("ev-start"))
                 OutlinedTextField(end, { end = it }, label = { Text("Do (GG:MM)") }, isError = e == null || (s != null && s >= e), modifier = Modifier.testTag("ev-end"))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(weekly, { weekly = it }, Modifier.testTag("ev-weekly"))
-                    Text("Powtarzaj co tydzień")
+                    Text(if (date != null) "Powtarzaj co tydzień (${dayNameShort(date.dayOfWeek)})" else "Powtarzaj co tydzień")
                 }
             }
         },
@@ -561,9 +617,9 @@ private fun AddEventDialog(
                     val id = "ev-" + newId()
                     onSave(
                         if (weekly) pl.moniapka.engine.Change.AddWeekly(
-                            "chg-$id", pl.moniapka.engine.WeeklyEvent(id, title.trim(), Category.PRYWATNE, today.dayOfWeek, s!!, e!!),
+                            "chg-$id", pl.moniapka.engine.WeeklyEvent(id, title.trim(), Category.PRYWATNE, date!!.dayOfWeek, s!!, e!!),
                         ) else pl.moniapka.engine.Change.AddEvent(
-                            "chg-$id", pl.moniapka.engine.FixedEvent(id, title.trim(), Category.PRYWATNE, today, s!!, e!!),
+                            "chg-$id", pl.moniapka.engine.FixedEvent(id, title.trim(), Category.PRYWATNE, date!!, s!!, e!!),
                         ),
                     )
                 },
@@ -586,9 +642,11 @@ private fun EditEventDialog(
     var title by remember { mutableStateOf(item.title) }
     var start by remember { mutableStateOf(formatMinute(item.start)) }
     var end by remember { mutableStateOf(formatMinute(item.end)) }
+    var dateText by remember { mutableStateOf(item.date.toString()) }
+    val date = parseDate(dateText)
     val s = parseTime(start)
     val e = parseTime(end)
-    val valid = title.isNotBlank() && s != null && e != null && s < e
+    val valid = title.isNotBlank() && s != null && e != null && s < e && date != null
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (recurring) "Edytuj (dotyczy każdego tygodnia)" else "Edytuj wydarzenie") },
@@ -598,6 +656,8 @@ private fun EditEventDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedTextField(title, { title = it }, label = { Text("Nazwa") }, modifier = Modifier.testTag("edit-title"))
+                DatePicker(item.date, dateText, { dateText = it }, "edit-date")
+                if (recurring) Text("Dla zajęcia cyklicznego liczy się dzień tygodnia wybranej daty.", style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(start, { start = it }, label = { Text("Od (GG:MM)") }, isError = s == null, modifier = Modifier.testTag("edit-start"))
                 OutlinedTextField(end, { end = it }, label = { Text("Do (GG:MM)") }, isError = e == null || (s != null && s >= e), modifier = Modifier.testTag("edit-end"))
             }
@@ -607,7 +667,7 @@ private fun EditEventDialog(
                 {
                     val changes = buildList<pl.moniapka.engine.Change> {
                         if (title.trim() != item.title) add(pl.moniapka.engine.Change.RenameEvent("chg-" + newId(), item.sourceId, title.trim()))
-                        if (s != item.start || e != item.end) add(pl.moniapka.engine.Change.MoveEvent("chg-" + newId(), item.sourceId, item.date, s!!, e!!))
+                        if (s != item.start || e != item.end || date != item.date) add(pl.moniapka.engine.Change.MoveEvent("chg-" + newId(), item.sourceId, date!!, s!!, e!!))
                     }
                     onSave(changes)
                 },
