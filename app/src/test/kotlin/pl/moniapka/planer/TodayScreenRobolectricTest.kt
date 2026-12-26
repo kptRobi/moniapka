@@ -1,5 +1,6 @@
 package pl.moniapka.planer
 
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -213,10 +214,53 @@ class TodayScreenRobolectricTest {
         rule.setContent { TodayScreen(data(), today, onPropose = { proposed = it }) }
         rule.onNodeWithTag("add-event").performClick()
         rule.onNodeWithTag("ev-title").performTextInput("Siłownia")
-        rule.onNodeWithTag("ev-weekly").performClick()
+        rule.onNodeWithTag("ev-weekly").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         rule.onNodeWithTag("ev-save").performClick()
         val w = (proposed!!.single() as pl.moniapka.engine.Change.AddWeekly).event
         assertEquals(today.dayOfWeek, w.day)
+    }
+
+    @Test fun wydarzenieMoznaDodacNaWybranyDzienChipemLubData() {
+        var proposed: List<pl.moniapka.engine.Change>? = null
+        rule.setContent { TodayScreen(data(), today, onPropose = { proposed = it }) }
+        rule.onNodeWithTag("add-event").performClick()
+        rule.onNodeWithTag("ev-title").performTextInput("Dentysta")
+        val target = today.plusDays(3)
+        rule.onNodeWithTag("ev-date-$target").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        rule.onNodeWithTag("ev-save").performClick()
+        assertEquals(target, (proposed!!.single() as pl.moniapka.engine.Change.AddEvent).event.date)
+    }
+
+    @Test fun bledniaDataBlokujeZapis() {
+        rule.setContent { TodayScreen(data(), today) }
+        rule.onNodeWithTag("add-event").performClick()
+        rule.onNodeWithTag("ev-title").performTextInput("X")
+        rule.onNodeWithTag("ev-date").performTextReplacement("jutro")
+        rule.onNodeWithTag("ev-save").assertIsNotEnabled()
+        rule.onNodeWithTag("ev-date").performTextReplacement("2026-12-30")
+        rule.onNodeWithTag("ev-save").assertIsEnabled()
+    }
+
+    @Test fun edycjaMozeZmienicDzienIMaWidocznyPrzycisk() {
+        var proposed: List<pl.moniapka.engine.Change>? = null
+        rule.setContent { TodayScreen(data(), today, onPropose = { proposed = it }) }
+        scrollTo("edit-btn-praca-3"); rule.onNodeWithTag("edit-btn-praca-3").performClick()
+        val target = today.plusDays(5)
+        rule.onNodeWithTag("edit-date-$target").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        rule.onNodeWithTag("edit-save").performClick()
+        val m = proposed!!.single() as pl.moniapka.engine.Change.MoveEvent
+        assertEquals(target, m.date)
+    }
+
+    @Test fun lekMoznaEdytowac() {
+        var saved: Medication? = null
+        val med = Medication("m1", "Witamina", Category.SUPLEMENTY, 8 * 60, java.time.DayOfWeek.entries.toSet())
+        rule.setContent { TodayScreen(data(listOf(med)), today, onSaveMedication = { saved = it }) }
+        scrollTo("edit-med-${med.id}"); rule.onNodeWithTag("edit-med-${med.id}").performClick()
+        rule.onNodeWithTag("med-name").performTextReplacement("Zmieniona")
+        rule.onNodeWithTag("med-save").performClick()
+        assertEquals(med.id, saved!!.id)
+        assertEquals("Zmieniona", saved!!.name)
     }
 
     @Test fun edycjaNazwyICzasuTworzyDwieZmiany() {

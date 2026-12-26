@@ -24,6 +24,16 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    // Stały klucz debug (nie jest tajny, służy tylko do wersji debug), żeby kolejne APK z CI i z komputera
+    // instalowały się jedno nad drugim bez odinstalowywania i bez utraty danych.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
     buildFeatures { compose = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
